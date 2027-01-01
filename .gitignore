@@ -9,6 +9,10 @@ captures/
 .cxx/
 *.jks
 *.keystore
+*.jks.b64
+*.keystore.b64
+play-service-account*.json
+*-service-account.json
 app/release/
 dist/
 .kotlin/

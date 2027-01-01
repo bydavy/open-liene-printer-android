@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.4.0] - 2026-12-04
+
+### Added
+
+- Google Play release: signed Android App Bundle (AAB), Play App Signing
+  setup, production-track upload automation in GitHub Actions, store listing
+  copy and graphics, and a privacy policy.
+
+### Changed
+
+- Target Android 16 (API 36), as required by Google Play for new apps and
+  updates. Build with AGP 8.9.3 and Gradle 8.11.1.
+- `versionCode` is derived from `versionName` (`0.4.0` → 400) so Play uploads
+  stay monotonic.
+- Release APK/AAB builds now require the upload keystore; the debug-signing
+  fallback was removed.
+
 ## [0.3.0] - 2026-11-22
 
 ### Changed

@@ -1,3 +1,8 @@
+import org.gradle.api.Action
+import org.gradle.api.GradleException
+import org.gradle.api.execution.TaskExecutionGraph
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,30 +10,65 @@ plugins {
     id("io.github.takahirom.roborazzi")
 }
 
-val keystorePath = System.getenv("LIENE_KEYSTORE_PATH")
-val appVersionName = (findProperty("appVersionName") as String?) ?: "0.3.0"
-val appVersionCode = ((findProperty("appVersionCode") as String?) ?: "6").toIntOrNull() ?: 6
+val appVersionName = (findProperty("appVersionName") as String?) ?: "0.4.0"
+val versionMatch = Regex("""^(\d+)\.(\d+)\.(\d+)$""").matchEntire(appVersionName)
+    ?: error("appVersionName must be MAJOR.MINOR.PATCH (e.g. 0.4.0); got '$appVersionName'")
+val major = versionMatch.groupValues[1].toInt()
+val minor = versionMatch.groupValues[2].toInt()
+val patch = versionMatch.groupValues[3].toInt()
+require(minor in 0..99 && patch in 0..99) {
+    "appVersionName minor and patch must be 0..99 so versionCode stays monotonic: $appVersionName"
+}
+val derivedVersionCode = major * 10_000 + minor * 100 + patch
+val versionCodeOverride = (findProperty("appVersionCode") as String?)?.let {
+    it.toIntOrNull() ?: error("appVersionCode must be an integer; got '$it'")
+}
+val appVersionCode = versionCodeOverride ?: derivedVersionCode
+require(appVersionCode in 1..2_100_000_000) {
+    "appVersionCode must be between 1 and 2100000000; got $appVersionCode"
+}
+
+val signingVariables = listOf(
+    "LIENE_KEYSTORE_PATH",
+    "LIENE_KEYSTORE_PASSWORD",
+    "LIENE_KEY_ALIAS",
+    "LIENE_KEY_PASSWORD",
+)
+val signingEnv = signingVariables.associateWith { System.getenv(it)?.takeIf(String::isNotBlank) }
+val keystoreFile = signingEnv["LIENE_KEYSTORE_PATH"]?.let { file(it) }
+val signingIssue = when {
+    signingEnv.values.any { it == null } ->
+        "missing environment variables: " +
+            signingVariables.filter { signingEnv[it] == null }.joinToString()
+    keystoreFile?.isFile != true ->
+        "keystore file not found at ${signingEnv["LIENE_KEYSTORE_PATH"]}"
+    else -> null
+}
+val signingConfigured = signingIssue == null
 
 android {
     namespace = "io.github.bydavy.openliene"
-    compileSdk = 35
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "io.github.bydavy.openliene"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
-        if (keystorePath != null) {
+        // Created only when every LIENE_* value is present. The task-graph
+        // guard below refuses to package a release artifact otherwise.
+        if (signingConfigured) {
             create("release") {
-                storeFile = file(keystorePath)
-                storePassword = System.getenv("LIENE_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("LIENE_KEY_ALIAS")
-                keyPassword = System.getenv("LIENE_KEY_PASSWORD")
+                storeFile = keystoreFile
+                storePassword = signingEnv["LIENE_KEYSTORE_PASSWORD"]
+                keyAlias = signingEnv["LIENE_KEY_ALIAS"]
+                keyPassword = signingEnv["LIENE_KEY_PASSWORD"]
             }
         }
     }
@@ -40,20 +80,17 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Until a release keystore is configured, produce a sideloadable
-            // APK signed with the debug key. This is not Play-Store ready.
-            signingConfig =
-                signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Deliberately no debug fallback: a release artifact must never be
+            // debug-signed. This is null when signing is not configured; the
+            // guard below fails the build instead of producing a bundle Play
+            // would reject.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
     }
 
     buildFeatures {
@@ -71,6 +108,35 @@ android {
         }
     }
 }
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+// Keep release artifacts from silently falling back to a debug signature.
+// Covers assembleRelease, bundleRelease, and the packaging/signing tasks they
+// depend on.
+val releasePackagingTasks = setOf(
+    "assembleRelease",
+    "bundleRelease",
+    "packageRelease",
+    "packageReleaseBundle",
+    "signReleaseBundle",
+)
+gradle.taskGraph.whenReady(object : Action<TaskExecutionGraph> {
+    override fun execute(graph: TaskExecutionGraph) {
+        val buildsReleaseArtifact = graph.allTasks.any { it.name in releasePackagingTasks }
+        if (buildsReleaseArtifact && !signingConfigured) {
+            throw GradleException(
+                "Refusing to build a release artifact without signing. $signingIssue. " +
+                    "Set LIENE_KEYSTORE_PATH, LIENE_KEYSTORE_PASSWORD, LIENE_KEY_ALIAS and " +
+                    "LIENE_KEY_PASSWORD (see README.md#releasing).",
+            )
+        }
+    }
+})
 
 roborazzi {
     outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))

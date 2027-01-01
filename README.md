@@ -79,20 +79,22 @@ The app looks for a paired Bluetooth Classic device with “Liene”, “Pearl�
 
 ## Requirements
 
-- Android 8.0 (API 26) or newer. Developed against Android 15 / API 35.
+- Android 8.0 (API 26) or newer. Built against Android 16 / API 36 for Google
+  Play.
 - A supported printer, paired in Android's Bluetooth settings.
 - Android 12+ needs the **Nearby devices** (`BLUETOOTH_CONNECT`) permission.
 - Android 13+ asks for notification permission when you start a print.
 
 ## Install
 
-Download the latest APK from
+A Google Play release is being prepared. Once it is live, this section will
+link to the listing. In the meantime, download the latest APK from
 [Releases](https://github.com/bydavy/open-liene-printer-android/releases/latest),
 open it, and allow installs from your browser/file manager if prompted.
 
-The release workflow produces an APK signed with a debug key unless release
-signing secrets are configured, so it is suitable for sideloading and testing,
-not for Play Store distribution.
+Release APKs are signed with the Play upload key when the release secrets are
+configured. Release builds intentionally fail without that key; use the debug
+build for local testing.
 
 1. Pair the printer in **Settings → Bluetooth & devices** (the device is named
    `Liene Pearl N200 Pro-XXXX` on the N200 Pro).
@@ -105,7 +107,7 @@ not for Play Store distribution.
 
 ## Build
 
-Requirements: JDK 17, Android SDK 35, and a rustup-free Android toolchain (no
+Requirements: JDK 17, Android SDK 36, and a rustup-free Android toolchain (no
 Rust is needed for this app).
 
 ```sh
@@ -116,17 +118,20 @@ Rust is needed for this app).
 
 The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
 
-For a release build signed with a real keystore:
+For a release build signed with the Play upload key:
 
 ```sh
-export LIENE_KEYSTORE_PATH=/path/to/liene.jks
+export LIENE_KEYSTORE_PATH=/path/to/liene-upload.jks
 export LIENE_KEYSTORE_PASSWORD=...
 export LIENE_KEY_ALIAS=...
 export LIENE_KEY_PASSWORD=...
-./gradlew :app:assembleRelease -PappVersionName=0.3.0 -PappVersionCode=6
+./gradlew :app:assembleRelease :app:bundleRelease -PappVersionName=0.4.0
 ```
 
-Without those variables, `assembleRelease` falls back to debug signing.
+The AAB is at `app/build/outputs/bundle/release/app-release.aab`. The
+`versionCode` is derived from `versionName` (`0.4.0` → 400). Without those four
+variables, release APK/AAB builds deliberately fail; debug builds are
+unaffected.
 
 ## How it works
 
@@ -178,23 +183,29 @@ on an Android 15 emulator.
 
 ## Releasing
 
-Push a `v*` tag. `.github/workflows/release.yml` builds
-`Open-Liene-Android-<version>.apk` plus a SHA-256 file. For a proper release
-signature, add these repository secrets:
+Push a `vMAJOR.MINOR.PATCH` tag. `.github/workflows/release.yml` builds the
+signed `Open-Liene-Android-<version>.apk` and `.aab` plus SHA-256 files, and
+publishes a GitHub release. Repository secrets:
 
 - `LIENE_KEYSTORE_BASE64`
 - `LIENE_KEYSTORE_PASSWORD`
 - `LIENE_KEY_ALIAS`
 - `LIENE_KEY_PASSWORD`
+- `PLAY_SERVICE_ACCOUNT_JSON` (for Play uploads)
 
-Without them, the APK is debug-signed for testers. The app is not on the Play
-Store; Bluetooth permission review and Play signing can be added later.
+The Play upload job is enabled by the `PLAY_UPLOAD_ENABLED` repository
+variable. The first Play release must be uploaded manually because the Play API
+cannot create the app; see
+[docs/play-store-submission.md](docs/play-store-submission.md). After that,
+tags are uploaded to the production track automatically.
 
 ## Privacy
 
 The app has no internet permission and does not collect or upload anything.
 Photos are read only after you share or pick them, are copied to the app cache
-for processing, and the prepared JPEG is deleted after the print attempt.
+for processing, and the prepared JPEG is deleted after the print attempt. The
+full policy is in [docs/privacy.md](docs/privacy.md) and is hosted at
+<https://bydavy.github.io/open-liene-printer-android/privacy.html>.
 
 ## Acknowledgements
 

@@ -1,4 +1,4 @@
-name: Release Android APK
+name: Release Android AAB and APK
 
 on:
   push:
@@ -8,8 +8,12 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: android-play-release
+  cancel-in-progress: false
+
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -21,12 +25,12 @@ jobs:
 
       - uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK 35
-        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android SDK 36
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build release APK
+      - name: Build signed release APK and AAB
         env:
           LIENE_KEYSTORE_BASE64: ${{ secrets.LIENE_KEYSTORE_BASE64 }}
           LIENE_KEYSTORE_PASSWORD: ${{ secrets.LIENE_KEYSTORE_PASSWORD }}
@@ -34,26 +38,43 @@ jobs:
           LIENE_KEY_PASSWORD: ${{ secrets.LIENE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
             version="${GITHUB_REF_NAME#v}"
           else
-            version="0.0.0-dev"
+            version="0.4.0"
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=release-version::Expected a vMAJOR.MINOR.PATCH tag; got ${GITHUB_REF_NAME}."
+            exit 1
           fi
 
-          if [[ -n "${LIENE_KEYSTORE_BASE64:-}" ]]; then
-            echo "$LIENE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/liene.jks"
-            export LIENE_KEYSTORE_PATH="$RUNNER_TEMP/liene.jks"
-            echo "LIENE_KEYSTORE_PATH=$RUNNER_TEMP/liene.jks" >> "$GITHUB_ENV"
+          if [[ -z "${LIENE_KEYSTORE_BASE64:-}" ]]; then
+            echo "::error title=release-signing::LIENE_KEYSTORE_BASE64 is not set; refusing to produce an unsigned release."
+            exit 1
           fi
+          echo "$LIENE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/liene.jks"
+          export LIENE_KEYSTORE_PATH="$RUNNER_TEMP/liene.jks"
 
-          ./gradlew --no-daemon --stacktrace :app:assembleRelease \
-            -PappVersionName="$version" \
-            -PappVersionCode="${GITHUB_RUN_NUMBER}" 2>&1 | tee "$RUNNER_TEMP/release-build.log"
+          ./gradlew --no-daemon --stacktrace \
+            :app:assembleRelease \
+            :app:bundleRelease \
+            -PappVersionName="$version" 2>&1 | tee "$RUNNER_TEMP/release-build.log"
 
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk \
             "dist/Open-Liene-Android-${version}.apk"
-          (cd dist && for f in Open-Liene-Android-*.apk; do sha256sum "$f" > "$f.sha256"; done)
+          cp app/build/outputs/bundle/release/app-release.aab \
+            "dist/Open-Liene-Android-${version}.aab"
+          (
+            cd dist
+            for f in Open-Liene-Android-*; do
+              case "$f" in
+                *.sha256) continue ;;
+              esac
+              sha256sum "$f" > "$f.sha256"
+            done
+          )
 
       - name: Report release build failure
         if: failure()
@@ -69,10 +90,17 @@ jobs:
             echo "::error title=release-build::Release build failed before Gradle produced a log."
           fi
 
-      - name: Upload workflow artifact
+      - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: liene-android-apk
+          name: liene-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: liene-android-release
           path: dist/*
           if-no-files-found: error
 
@@ -83,19 +111,48 @@ jobs:
           files: |
             dist/Open-Liene-Android-*.apk
             dist/Open-Liene-Android-*.apk.sha256
+            dist/Open-Liene-Android-*.aab
+            dist/Open-Liene-Android-*.aab.sha256
           fail_on_unmatched_files: true
           body: |
             ## Open Liene Android App ${{ github.ref_name }}
 
-            **APK for Android 8+** — sideload with unknown sources enabled.
-            The app is signed with a debug key unless release signing secrets
-            are configured; it is not a Play Store build.
+            **APK for Android 8+** — signed with the upload key; sideload with
+            unknown sources enabled.
+
+            **AAB** — the Google Play build. The first Play release must be
+            uploaded manually; later tags are uploaded to the production track
+            automatically once `PLAY_UPLOAD_ENABLED` is set.
 
             Pair the printer in Android's Bluetooth settings, open the app,
             grant Nearby devices access, then share a photo from any gallery
             app to **Open Liene** (or choose one in the app) and print.
 
             **Status:** hardware-tested on the N200 Pro (DMP130) with a Pixel
-            11 Pro on Android 17 — share, connect, status, and printing work.
-            Other Liene/Hannto models remain untested. Please report model,
-            PID, firmware, Android version/device, and a Diagnostics log.
+            11 Pro on Android 17. Other Liene/Hannto models remain untested.
+            Please report model, PID, firmware, Android version/device, and a
+            Diagnostics log.
+
+  play:
+    needs: build
+    # The Play API cannot create the app or perform the first upload, so leave
+    # this variable unset until a release exists on an earlier track. See
+    # docs/play-store-submission.md.
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PLAY_UPLOAD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download AAB
+        uses: actions/download-artifact@v4
+        with:
+          name: liene-aab
+          path: play
+
+      - name: Upload AAB to Google Play
+        uses: r0adkll/upload-google-play@v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.github.bydavy.openliene
+          releaseFiles: play/app-release.aab
+          tracks: production
+          status: completed
+          releaseName: ${{ github.ref_name }}
