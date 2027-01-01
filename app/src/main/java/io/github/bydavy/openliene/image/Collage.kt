@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import io.github.bydavy.openliene.R
 import kotlin.math.roundToInt
 
 data class CollageCell(
@@ -17,7 +18,7 @@ data class CollageCell(
 
 data class CollageLayout(
     val id: String,
-    val name: String,
+    val nameRes: Int,
     val cells: List<CollageCell>,
 )
 
@@ -41,24 +42,24 @@ fun collageLayoutsFor(count: Int, borders: Boolean = true): List<CollageLayout> 
     val gap = if (borders) GAP else 0f
     return when (count) {
         2 -> listOf(
-            gridLayout("v2", "Vertical", listOf(1f, 1f), listOf(1f), margin, gap),
-            gridLayout("h2", "Horizontal", listOf(1f), listOf(1f, 1f), margin, gap),
-            gridLayout("top2", "Top focus", listOf(0.62f, 0.38f), listOf(1f), margin, gap),
-            gridLayout("left2", "Left focus", listOf(1f), listOf(0.62f, 0.38f), margin, gap),
+            gridLayout("v2", R.string.layout_vertical, listOf(1f, 1f), listOf(1f), margin, gap),
+            gridLayout("h2", R.string.layout_horizontal, listOf(1f), listOf(1f, 1f), margin, gap),
+            gridLayout("top2", R.string.layout_top_focus, listOf(0.62f, 0.38f), listOf(1f), margin, gap),
+            gridLayout("left2", R.string.layout_left_focus, listOf(1f), listOf(0.62f, 0.38f), margin, gap),
         )
 
         3 -> listOf(
-            gridLayout("v3", "Vertical", listOf(1f, 1f, 1f), listOf(1f), margin, gap),
-            gridLayout("h3", "Horizontal", listOf(1f), listOf(1f, 1f, 1f), margin, gap),
-            heroLayout("left3", "Left hero", true, margin, gap),
-            heroLayout("top3", "Top hero", false, margin, gap),
+            gridLayout("v3", R.string.layout_vertical, listOf(1f, 1f, 1f), listOf(1f), margin, gap),
+            gridLayout("h3", R.string.layout_horizontal, listOf(1f), listOf(1f, 1f, 1f), margin, gap),
+            heroLayout("left3", R.string.layout_left_hero, true, margin, gap),
+            heroLayout("top3", R.string.layout_top_hero, false, margin, gap),
         )
 
         4 -> listOf(
-            gridLayout("grid4", "2×2", listOf(1f, 1f), listOf(1f, 1f), margin, gap),
-            gridLayout("v4", "4 down", listOf(1f, 1f, 1f, 1f), listOf(1f), margin, gap),
-            gridLayout("h4", "4 across", listOf(1f), listOf(1f, 1f, 1f, 1f), margin, gap),
-            heroGridLayout("left4", "Left hero", 3, margin, gap),
+            gridLayout("grid4", R.string.layout_grid_2x2, listOf(1f, 1f), listOf(1f, 1f), margin, gap),
+            gridLayout("v4", R.string.layout_4_down, listOf(1f, 1f, 1f, 1f), listOf(1f), margin, gap),
+            gridLayout("h4", R.string.layout_4_across, listOf(1f), listOf(1f, 1f, 1f, 1f), margin, gap),
+            heroGridLayout("left4", R.string.layout_left_hero, 3, margin, gap),
         )
 
         else -> emptyList()
@@ -67,12 +68,12 @@ fun collageLayoutsFor(count: Int, borders: Boolean = true): List<CollageLayout> 
 
 private fun gridLayout(
     id: String,
-    name: String,
+    nameRes: Int,
     rows: List<Float>,
     cols: List<Float>,
     margin: Float,
     gap: Float,
-): CollageLayout = CollageLayout(id, name, grid(rows, cols, margin, gap))
+): CollageLayout = CollageLayout(id, nameRes, grid(rows, cols, margin, gap))
 
 private fun grid(
     rows: List<Float>,
@@ -102,7 +103,7 @@ private fun grid(
 /** One large cell on the left/top, the remaining cells stacked beside it. */
 private fun heroLayout(
     id: String,
-    name: String,
+    nameRes: Int,
     heroFirst: Boolean,
     margin: Float,
     gap: Float,
@@ -123,7 +124,7 @@ private fun heroLayout(
             1f - margin,
             1f - margin,
         )
-        CollageLayout(id, name, cells)
+        CollageLayout(id, nameRes, cells)
     } else {
         val split = margin + (contentH - gap) * heroShare
         val cells = listOf(
@@ -137,14 +138,14 @@ private fun heroLayout(
             1f - margin,
             1f - margin,
         )
-        CollageLayout(id, name, cells)
+        CollageLayout(id, nameRes, cells)
     }
 }
 
 /** A left-hand hero plus a stack of [heroRows] photos on the right. */
 private fun heroGridLayout(
     id: String,
-    name: String,
+    nameRes: Int,
     heroRows: Int,
     margin: Float,
     gap: Float,
@@ -160,7 +161,7 @@ private fun heroGridLayout(
         val top = margin + i * (smallH + gap)
         cells += CollageCell(split + gap, top, 1f - margin, top + smallH)
     }
-    return CollageLayout(id, name, cells)
+    return CollageLayout(id, nameRes, cells)
 }
 
 fun renderCollage(

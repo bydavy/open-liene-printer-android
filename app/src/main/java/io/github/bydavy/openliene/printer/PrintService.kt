@@ -53,7 +53,7 @@ class PrintService : Service() {
             return START_NOT_STICKY
         }
 
-        startForegroundWithNotification(notification("Preparing print…", indeterminate = true))
+        startForegroundWithNotification(notification(getString(R.string.notification_preparing), indeterminate = true))
         acquireWakeLock()
 
         val file = File(path)
@@ -61,12 +61,12 @@ class PrintService : Service() {
             repository.state.collectLatest { state ->
                 val text = when {
                     state.uploadTotal > 0 && state.uploadSent < state.uploadTotal ->
-                        "Uploading ${state.uploadSent}/${state.uploadTotal} frames"
+                        getString(R.string.job_uploading, state.uploadSent, state.uploadTotal)
                     state.job?.state == 3 ->
-                        "Printing page ${state.job.page.coerceAtLeast(1)}"
+                        getString(R.string.notification_printing_page, state.job.page.coerceAtLeast(1))
                     state.job != null ->
-                        "Waiting for the printer (${jobStateLabel(state.job.state)})"
-                    else -> "Preparing print…"
+                        getString(R.string.notification_waiting, getString(jobStateLabelRes(state.job.state)))
+                    else -> getString(R.string.notification_preparing)
                 }
                 val progress = if (state.uploadTotal > 0) {
                     100 * state.uploadSent / state.uploadTotal
@@ -88,11 +88,11 @@ class PrintService : Service() {
 
             val finalState = repository.state.value
             val finalText = when {
-                success && finalState.job?.state == 9 -> "Print finished"
-                success && finalState.job?.state == 8 -> "Print canceled"
-                success && finalState.job?.state == 7 -> "Print aborted"
-                success -> "Print finished"
-                else -> finalState.error ?: "Print failed"
+                success && finalState.job?.state == 9 -> getString(R.string.notification_finished)
+                success && finalState.job?.state == 8 -> getString(R.string.notification_canceled)
+                success && finalState.job?.state == 7 -> getString(R.string.notification_aborted)
+                success -> getString(R.string.notification_finished)
+                else -> finalState.error ?: getString(R.string.notification_failed)
             }
             stopForeground(STOP_FOREGROUND_REMOVE)
             notifications.notify(
@@ -149,7 +149,7 @@ class PrintService : Service() {
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Open Liene")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openApp)
@@ -159,7 +159,7 @@ class PrintService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
 
         if (ongoing) {
-            builder.addAction(0, "Cancel", cancel)
+            builder.addAction(0, getString(R.string.action_cancel), cancel)
         }
         when {
             indeterminate -> builder.setProgress(0, 0, true)
@@ -172,10 +172,10 @@ class PrintService : Service() {
     private fun createChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Printing",
+            getString(R.string.channel_printing),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Photo upload and print progress"
+            description = getString(R.string.channel_description)
             setShowBadge(false)
         }
         notifications.createNotificationChannel(channel)

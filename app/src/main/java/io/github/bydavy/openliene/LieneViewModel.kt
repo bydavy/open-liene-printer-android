@@ -119,7 +119,8 @@ class LieneViewModel(application: Application) : AndroidViewModel(application) {
                 _editor.update {
                     it.copy(
                         loading = false,
-                        error = e.message ?: "Could not load that photo",
+                        error = e.message
+                            ?: getApplication<Application>().getString(R.string.error_load_photo),
                     )
                 }
             }
@@ -128,7 +129,7 @@ class LieneViewModel(application: Application) : AndroidViewModel(application) {
 
     fun loadCollage(uris: List<Uri>) {
         if (uris.size < 2) {
-            _message.value = "Select at least two photos for a collage."
+            _message.value = getApplication<Application>().getString(R.string.error_collage_min)
             return
         }
         val selected = uris.take(4)
@@ -167,7 +168,8 @@ class LieneViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 _collageStage.value = CollageStage.Editor
             } catch (e: Exception) {
-                _message.value = e.message ?: "Could not build the collage"
+                _message.value = e.message
+                    ?: getApplication<Application>().getString(R.string.error_build_collage)
             } finally {
                 _collageLoading.value = false
             }
@@ -272,7 +274,8 @@ class LieneViewModel(application: Application) : AndroidViewModel(application) {
                     refreshCollagePreview(current.photos, current.layout, current.borders)
                 }
             } catch (e: Exception) {
-                _message.value = e.message ?: "Could not replace that photo"
+                _message.value = e.message
+                    ?: getApplication<Application>().getString(R.string.error_replace_photo)
             }
         }
     }
@@ -385,7 +388,10 @@ class LieneViewModel(application: Application) : AndroidViewModel(application) {
                 PrintService.start(getApplication(), file, state.copies)
             } catch (e: Exception) {
                 _collage.update {
-                    it?.copy(error = e.message ?: "Could not prepare the collage")
+                    it?.copy(
+                        error = e.message
+                            ?: getApplication<Application>().getString(R.string.error_prepare_collage),
+                    )
                 }
             } finally {
                 _collage.update { it?.copy(preparing = false) }
@@ -492,7 +498,8 @@ class LieneViewModel(application: Application) : AndroidViewModel(application) {
                 repository.clearJob()
                 PrintService.start(getApplication(), file, state.copies)
             } catch (e: Exception) {
-                _message.value = e.message ?: "Could not prepare the photo for printing"
+                _message.value = e.message
+                    ?: getApplication<Application>().getString(R.string.error_prepare_photo)
             } finally {
                 _editor.update { it.copy(preparing = false) }
             }

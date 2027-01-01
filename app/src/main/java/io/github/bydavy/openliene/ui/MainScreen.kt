@@ -71,6 +71,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -84,6 +86,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bydavy.openliene.CollageStage
 import io.github.bydavy.openliene.CollageState
 import io.github.bydavy.openliene.LieneViewModel
+import io.github.bydavy.openliene.R
 import io.github.bydavy.openliene.image.CollageLayout
 import io.github.bydavy.openliene.image.EditorState
 import io.github.bydavy.openliene.image.Fit
@@ -93,11 +96,11 @@ import io.github.bydavy.openliene.image.PRINT_HEIGHT
 import io.github.bydavy.openliene.image.PRINT_WIDTH
 import io.github.bydavy.openliene.image.computeDrawRect
 import io.github.bydavy.openliene.printer.PrinterUiState
-import io.github.bydavy.openliene.printer.batteryLabel
+import io.github.bydavy.openliene.printer.alertLabelRes
+import io.github.bydavy.openliene.printer.batteryLabelRes
 import io.github.bydavy.openliene.printer.isBatteryLow
-import io.github.bydavy.openliene.printer.jobStateLabel
+import io.github.bydavy.openliene.printer.jobStateLabelRes
 import kotlin.math.roundToInt
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,7 +125,7 @@ fun MainScreen(viewModel: LieneViewModel) {
         when {
             uris.size >= 2 -> viewModel.loadCollage(uris)
             uris.size == 1 -> viewModel.loadImage(uris.first())
-            else -> viewModel.reportError("Select 2–4 photos to build a collage.")
+            else -> viewModel.reportError(context.getString(R.string.error_select_2_4))
         }
     }
 
@@ -143,10 +146,7 @@ fun MainScreen(viewModel: LieneViewModel) {
         if (granted) {
             viewModel.connect()
         } else {
-            viewModel.reportError(
-                "Bluetooth permission is required to reach the printer. " +
-                    "Allow Nearby devices access in Android settings.",
-            )
+            viewModel.reportError(context.getString(R.string.error_bluetooth_permission))
         }
     }
 
@@ -220,7 +220,7 @@ fun MainScreen(viewModel: LieneViewModel) {
             TopAppBar(
                 navigationIcon = {
                     if (collageActive) {
-                        TextButton(onClick = goBack) { Text("Back") }
+                        TextButton(onClick = goBack) { Text(stringResource(R.string.action_back)) }
                     }
                 },
                 title = {
@@ -228,9 +228,10 @@ fun MainScreen(viewModel: LieneViewModel) {
                         Column {
                             Text(
                                 when {
-                                    editingPhoto != null -> "Frame photo"
-                                    collageStage == CollageStage.PrintPreview -> "Print preview"
-                                    else -> "Collage"
+                                    editingPhoto != null -> stringResource(R.string.title_frame_photo)
+                                    collageStage == CollageStage.PrintPreview ->
+                                        stringResource(R.string.title_print_preview)
+                                    else -> stringResource(R.string.title_collage)
                                 },
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.SemiBold,
@@ -238,11 +239,18 @@ fun MainScreen(viewModel: LieneViewModel) {
                             Text(
                                 when {
                                     editingPhoto != null && activeCollage != null ->
-                                        "Photo ${editingPhoto + 1} of ${activeCollage.photos.size}"
+                                        stringResource(
+                                            R.string.photo_of,
+                                            editingPhoto + 1,
+                                            activeCollage.photos.size,
+                                        )
                                     activeCollage != null ->
-                                        "${activeCollage.photos.size} photos · " +
-                                            activeCollage.layout.name
-                                    else -> "Preparing…"
+                                        stringResource(
+                                            R.string.photos_layout,
+                                            activeCollage.photos.size,
+                                            stringResource(activeCollage.layout.nameRes),
+                                        )
+                                    else -> stringResource(R.string.preparing)
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -251,12 +259,12 @@ fun MainScreen(viewModel: LieneViewModel) {
                     } else {
                         Column {
                             Text(
-                                "Open Liene",
+                                stringResource(R.string.app_name),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                "Photo printer",
+                                stringResource(R.string.subtitle_photo_printer),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -267,9 +275,9 @@ fun MainScreen(viewModel: LieneViewModel) {
                     TextButton(
                         onClick = viewModel::refresh,
                         enabled = connected && !printer.busy,
-                    ) { Text("Refresh") }
+                    ) { Text(stringResource(R.string.action_refresh)) }
                     TextButton(onClick = { openBluetoothSettings(context) }) {
-                        Text("Settings")
+                        Text(stringResource(R.string.action_settings))
                     }
                 },
             )
@@ -326,7 +334,7 @@ fun MainScreen(viewModel: LieneViewModel) {
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CircularProgressIndicator()
-                    Text("Preparing collage…")
+                    Text(stringResource(R.string.preparing_collage))
                 }
             }
 
@@ -441,7 +449,7 @@ fun MainScreen(viewModel: LieneViewModel) {
                 DiagnosticsCard(log = printer.log)
 
                 Text(
-                    "Unofficial app · not affiliated with Liene or Hannto",
+                    stringResource(R.string.unofficial_footer),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 4.dp, bottom = 8.dp),
@@ -476,7 +484,7 @@ private fun CollageLoadingBar() {
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Preparing collage…", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.preparing_collage), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -496,11 +504,11 @@ internal fun CollagePhotoFrameBar(
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onReplace) { Text("Replace") }
-            TextButton(onClick = onRotate) { Text("Rotate 90°") }
-            TextButton(onClick = onReset) { Text("Reset") }
+            TextButton(onClick = onReplace) { Text(stringResource(R.string.action_replace)) }
+            TextButton(onClick = onRotate) { Text(stringResource(R.string.action_rotate_90)) }
+            TextButton(onClick = onReset) { Text(stringResource(R.string.action_reset)) }
             Spacer(Modifier.weight(1f))
-            Button(onClick = onDone) { Text("Done") }
+            Button(onClick = onDone) { Text(stringResource(R.string.action_done)) }
         }
     }
 }
@@ -538,12 +546,12 @@ internal fun CollagePhotoFrameContent(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            "Photo ${index + 1} of ${collage.photos.size}",
+            stringResource(R.string.photo_of, index + 1, collage.photos.size),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            "Pinch to zoom and drag to choose the part of the photo to print.",
+            stringResource(R.string.frame_photo_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -606,7 +614,7 @@ internal fun CollagePhotoFrameContent(
             }
         }
         Text(
-            "Rotate and Replace apply only to this photo.",
+            stringResource(R.string.frame_photo_scope),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -626,11 +634,15 @@ internal fun CollageEditorBar(collage: CollageState, onPrint: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "${collage.photos.size} photos · ${collage.layout.name}",
+                    stringResource(
+                        R.string.photos_layout,
+                        collage.photos.size,
+                        stringResource(collage.layout.nameRes),
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Text(
-                    "$PRINT_WIDTH×$PRINT_HEIGHT px · 2×3 in",
+                    stringResource(R.string.print_size_compact, PRINT_WIDTH, PRINT_HEIGHT),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -641,7 +653,7 @@ internal fun CollageEditorBar(collage: CollageState, onPrint: () -> Unit) {
                 contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp),
             ) {
                 Text(
-                    "Print",
+                    stringResource(R.string.action_print),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -661,13 +673,15 @@ internal fun CollagePreviewBar(
         !printer.busy &&
         printer.status?.hasAlert != true &&
         !collage.preparing
-    val reason = when {
-        !connected -> "Connect the printer to print"
-        printer.status?.hasAlert == true -> "Resolve the printer alert first"
-        printer.busy -> "Printing…"
-        collage.preparing -> "Preparing…"
-        else -> "Ready"
-    }
+    val reason = stringResource(
+        when {
+            !connected -> R.string.reason_connect_printer
+            printer.status?.hasAlert == true -> R.string.reason_alert
+            printer.busy -> R.string.reason_printing
+            collage.preparing -> R.string.preparing
+            else -> R.string.status_ready
+        },
+    )
     Surface(tonalElevation = 3.dp, color = MaterialTheme.colorScheme.surface) {
         Row(
             modifier = Modifier
@@ -679,8 +693,12 @@ internal fun CollagePreviewBar(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "${collage.copies} ${if (collage.copies == 1) "copy" else "copies"} · " +
-                        "$PRINT_WIDTH×$PRINT_HEIGHT",
+                    stringResource(
+                        R.string.collage_preview_summary,
+                        pluralStringResource(R.plurals.copies_count, collage.copies, collage.copies),
+                        PRINT_WIDTH,
+                        PRINT_HEIGHT,
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Text(
@@ -695,7 +713,9 @@ internal fun CollagePreviewBar(
                 contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp),
             ) {
                 Text(
-                    if (collage.preparing) "Preparing…" else "Print",
+                    stringResource(
+                        if (collage.preparing) R.string.preparing else R.string.action_print,
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -789,14 +809,14 @@ internal fun CollageEditorContent(
             ) {
                 Image(
                     bitmap = collage.preview.asImageBitmap(),
-                    contentDescription = "Collage preview — pinch or drag a photo to reframe it",
+                    contentDescription = stringResource(R.string.desc_collage_preview),
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit,
                 )
             }
         }
         Text(
-            "Pinch or drag a photo to reframe it; tap one to rotate or fine-tune.",
+            stringResource(R.string.collage_reframe_hint),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -806,7 +826,7 @@ internal fun CollageEditorContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Layout",
+                stringResource(R.string.label_layout),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -816,7 +836,7 @@ internal fun CollageEditorContent(
                 onCheckedChange = onBorders,
                 modifier = Modifier.testTag("collage-borders"),
             )
-            Text("Borders", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.label_borders), style = MaterialTheme.typography.bodyMedium)
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(collage.layouts, key = { it.id }) { layout ->
@@ -831,10 +851,10 @@ internal fun CollageEditorContent(
             onClick = onRandomize,
             enabled = collage.photos.size > 1,
         ) {
-            Text("Randomize photos")
+            Text(stringResource(R.string.action_randomize_photos))
         }
         Text(
-            "Pick a layout, then print. Randomize shuffles the photos.",
+            stringResource(R.string.collage_layout_hint),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -861,7 +881,7 @@ internal fun LayoutOption(
             .testTag("layout-${layout.id}")
             .clickable(
                 role = Role.Button,
-                onClickLabel = layout.name,
+                onClickLabel = stringResource(layout.nameRes),
                 onClick = onClick,
             )
             .padding(4.dp),
@@ -919,7 +939,7 @@ internal fun CollagePrintPreviewContent(
         ) {
             Image(
                 bitmap = collage.preview.asImageBitmap(),
-                contentDescription = "Collage print preview",
+                contentDescription = stringResource(R.string.desc_collage_print_preview),
                 modifier = Modifier
                     .fillMaxWidth(0.7f)
                     .aspectRatio(2f / 3f)
@@ -944,12 +964,12 @@ internal fun CollagePrintPreviewContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "Prints",
+                    stringResource(R.string.label_prints),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Copies", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.label_copies), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.weight(1f))
                     OutlinedButton(
                         onClick = { onCopies(collage.copies - 1) },
@@ -971,8 +991,15 @@ internal fun CollagePrintPreviewContent(
                     ) { Text("+") }
                 }
                 Text(
-                    "$PRINT_WIDTH × $PRINT_HEIGHT px · ${collage.layout.name} · " +
-                        if (collage.borders) "borders" else "no borders",
+                    stringResource(
+                        R.string.collage_preview_details,
+                        PRINT_WIDTH,
+                        PRINT_HEIGHT,
+                        stringResource(collage.layout.nameRes),
+                        stringResource(
+                            if (collage.borders) R.string.borders_label else R.string.no_borders_label,
+                        ),
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1012,7 +1039,7 @@ internal fun PrintConfirmationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Print this photo?") },
+        title = { Text(stringResource(R.string.confirm_print_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
@@ -1027,33 +1054,42 @@ internal fun PrintConfirmationDialog(
                     )
                 }
                 Text(
-                    "Final 2×3 composition",
+                    stringResource(R.string.final_composition),
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                SummaryRow("Resolution", "$PRINT_WIDTH × $PRINT_HEIGHT px")
                 SummaryRow(
-                    "Framing",
-                    if (editor.fit == Fit.Contain) "Fit (white borders)" else "Fill (no borders)",
+                    stringResource(R.string.label_resolution),
+                    stringResource(R.string.resolution_px, PRINT_WIDTH, PRINT_HEIGHT),
                 )
-                SummaryRow("Copies", editor.copies.toString())
-                printer.connection.name?.let { SummaryRow("Printer", it) }
+                SummaryRow(
+                    stringResource(R.string.label_framing),
+                    stringResource(
+                        if (editor.fit == Fit.Contain) R.string.framing_fit else R.string.framing_fill,
+                    ),
+                )
+                SummaryRow(stringResource(R.string.label_copies), editor.copies.toString())
+                printer.connection.name?.let {
+                    SummaryRow(stringResource(R.string.label_printer), it)
+                }
                 if (battery != null && isBatteryLow(battery)) {
                     Text(
-                        if (battery == 0) {
-                            "Printer battery is empty. Connect power before printing."
-                        } else {
-                            "Printer battery is low. Connect power for a reliable print."
-                        },
+                        stringResource(
+                            if (battery == 0) {
+                                R.string.battery_empty_warning
+                            } else {
+                                R.string.battery_low_warning
+                            },
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
                 if (!canConfirm) {
                     Text(
-                        "The printer is no longer ready.",
+                        stringResource(R.string.printer_not_ready),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -1066,14 +1102,14 @@ internal fun PrintConfirmationDialog(
                 enabled = canConfirm,
                 modifier = Modifier.testTag("confirm-print"),
             ) {
-                Text("Print now")
+                Text(stringResource(R.string.action_print_now))
             }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("cancel-print"),
-            ) { Text("Cancel") }
+            ) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }
@@ -1171,13 +1207,13 @@ internal fun PhotoEditorCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Photo",
+                    stringResource(R.string.label_photo),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = onCollage) { Text("Collage") }
-                TextButton(onClick = onChoose) { Text("Choose") }
+                TextButton(onClick = onCollage) { Text(stringResource(R.string.title_collage)) }
+                TextButton(onClick = onChoose) { Text(stringResource(R.string.action_choose)) }
             }
 
             when {
@@ -1203,18 +1239,17 @@ internal fun PhotoEditorCard(
                         modifier = Modifier.padding(24.dp),
                     ) {
                         Text(
-                            "Share a photo",
+                            stringResource(R.string.share_photo_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            "From any gallery app, tap Share and choose Open Liene. " +
-                                "Or pick a photo here.",
+                            stringResource(R.string.share_photo_hint),
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Button(onClick = onChoose) { Text("Choose photo") }
+                        Button(onClick = onChoose) { Text(stringResource(R.string.action_choose_photo)) }
                     }
                 }
 
@@ -1228,11 +1263,11 @@ internal fun PhotoEditorCard(
                         OutlinedButton(
                             onClick = onRotate,
                             contentPadding = PaddingValues(horizontal = 12.dp),
-                        ) { Text("Rotate 90°") }
-                        TextButton(onClick = onReset) { Text("Reset") }
+                        ) { Text(stringResource(R.string.action_rotate_90)) }
+                        TextButton(onClick = onReset) { Text(stringResource(R.string.action_reset)) }
                         Spacer(Modifier.weight(1f))
                         Text(
-                            "${editor.rotation}°",
+                            stringResource(R.string.rotation_value, editor.rotation),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1242,23 +1277,23 @@ internal fun PhotoEditorCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("Framing", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.label_framing), style = MaterialTheme.typography.bodyMedium)
                         FilterChip(
                             selected = editor.fit == Fit.Contain,
                             onClick = { onFit(Fit.Contain) },
-                            label = { Text("Fit") },
+                            label = { Text(stringResource(R.string.fit_label)) },
                         )
                         FilterChip(
                             selected = editor.fit == Fit.Cover,
                             onClick = { onFit(Fit.Cover) },
-                            label = { Text("Fill") },
+                            label = { Text(stringResource(R.string.fill_label)) },
                         )
                     }
 
                     if (editor.fit == Fit.Cover) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "Zoom",
+                                stringResource(R.string.label_zoom),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -1271,19 +1306,19 @@ internal fun PhotoEditorCard(
                                     .padding(horizontal = 8.dp),
                             )
                             Text(
-                                String.format(Locale.US, "%.1f×", editor.zoom),
+                                stringResource(R.string.zoom_value, editor.zoom),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Text(
-                            "Pinch to zoom and drag to frame the 2:3 print.",
+                            stringResource(R.string.zoom_hint),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else {
                         Text(
-                            "The whole photo is printed, with white borders where needed.",
+                            stringResource(R.string.fit_hint),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1367,7 +1402,7 @@ private fun FramedPreview(
                 color = Color.Black.copy(alpha = 0.55f),
             ) {
                 Text(
-                    String.format(Locale.US, "%.1f×", editor.zoom),
+                    stringResource(R.string.zoom_value, editor.zoom),
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     color = Color.White,
                     style = MaterialTheme.typography.labelSmall,
@@ -1392,13 +1427,13 @@ internal fun PrintSettingsCard(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                "Print settings",
+                stringResource(R.string.print_settings),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Copies", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.label_copies), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.weight(1f))
                 OutlinedButton(
                     onClick = { onCopies(editor.copies - 1) },
@@ -1425,7 +1460,7 @@ internal fun PrintSettingsCard(
             }
 
             Text(
-                "$PRINT_WIDTH × $PRINT_HEIGHT px · 2×3 in",
+                stringResource(R.string.print_size_spaced, PRINT_WIDTH, PRINT_HEIGHT),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1462,7 +1497,7 @@ internal fun PrinterCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Printer",
+                    stringResource(R.string.label_printer),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -1475,7 +1510,8 @@ internal fun PrinterCard(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        status?.headline() ?: "Connected",
+                        status?.headlineRes()?.let { stringResource(it) }
+                            ?: stringResource(R.string.printer_connected),
                         style = MaterialTheme.typography.bodyMedium,
                         color = statusColor,
                     )
@@ -1488,31 +1524,34 @@ internal fun PrinterCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("Connecting…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(R.string.printer_connecting),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
 
                 connection.connected -> {
                     Text(
-                        connection.name ?: "Printer",
+                        connection.name ?: stringResource(R.string.label_printer),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     status?.battery?.let {
                         Text(
-                            batteryLabel(it),
+                            stringResource(batteryLabelRes(it), it),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     printer.info?.let { info ->
                         Text(
-                            "${info.model} · ${info.firmware}",
+                            stringResource(R.string.device_model_firmware, info.model, info.firmware),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            "Serial ${info.serial}",
+                            stringResource(R.string.device_serial, info.serial),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -1521,27 +1560,27 @@ internal fun PrinterCard(
                     }
                     status?.alerts?.forEach { code ->
                         Text(
-                            io.github.bydavy.openliene.printer.alertLabel(code),
+                            stringResource(alertLabelRes(code)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
                     if (status?.hasAlert == true) {
-                        Button(onClick = onResume) { Text("Resume printer") }
+                        Button(onClick = onResume) { Text(stringResource(R.string.action_resume_printer)) }
                     }
                     Row {
                         TextButton(onClick = onRefresh, enabled = !printer.busy) {
-                            Text("Refresh")
+                            Text(stringResource(R.string.action_refresh))
                         }
                         TextButton(onClick = onDisconnect, enabled = !printer.busy) {
-                            Text("Disconnect")
+                            Text(stringResource(R.string.action_disconnect))
                         }
                     }
                 }
 
                 else -> {
                     Text(
-                        "Connect to see battery, alerts, and printer status.",
+                        stringResource(R.string.printer_connect_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1549,11 +1588,13 @@ internal fun PrinterCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Button(onClick = onConnect) { Text("Connect") }
-                        TextButton(onClick = onSettings) { Text("Bluetooth settings") }
+                        Button(onClick = onConnect) { Text(stringResource(R.string.action_connect)) }
+                        TextButton(onClick = onSettings) {
+                            Text(stringResource(R.string.action_bluetooth_settings))
+                        }
                     }
                     Text(
-                        "Pair the printer in Android's Bluetooth settings first.",
+                        stringResource(R.string.pair_hint),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1597,7 +1638,11 @@ internal fun JobCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (job != null) "Print job #${job.jobId}" else "Print job",
+                    if (job != null) {
+                        stringResource(R.string.job_with_id, job.jobId)
+                    } else {
+                        stringResource(R.string.job_label)
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -1606,7 +1651,8 @@ internal fun JobCard(
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 } else {
                     Text(
-                        job?.let { jobStateLabel(it.state) } ?: "Done",
+                        job?.let { stringResource(jobStateLabelRes(it.state)) }
+                            ?: stringResource(R.string.action_done),
                         color = MaterialTheme.colorScheme.secondary,
                     )
                 }
@@ -1615,7 +1661,7 @@ internal fun JobCard(
             when {
                 uploading -> {
                     Text(
-                        "Uploading ${printer.uploadSent}/${printer.uploadTotal} frames",
+                        stringResource(R.string.job_uploading, printer.uploadSent, printer.uploadTotal),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     LinearProgressIndicator(
@@ -1626,8 +1672,15 @@ internal fun JobCard(
 
                 job != null -> {
                     Text(
-                        jobStateLabel(job.state) +
-                            if (job.state == 3) " · page ${job.page.coerceAtLeast(1)}" else "",
+                        if (job.state == 3) {
+                            stringResource(
+                                R.string.job_state_with_page,
+                                stringResource(jobStateLabelRes(job.state)),
+                                job.page.coerceAtLeast(1),
+                            )
+                        } else {
+                            stringResource(jobStateLabelRes(job.state))
+                        },
                         style = MaterialTheme.typography.bodySmall,
                     )
                     LinearProgressIndicator(
@@ -1635,13 +1688,13 @@ internal fun JobCard(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
-                        "${job.transferSize} / ${job.fileSize} bytes",
+                        stringResource(R.string.job_bytes, job.transferSize, job.fileSize),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (job.state == 9) {
                         Text(
-                            "Finished in ${"%.1f".format(Locale.US, job.printTimeMs / 1000f)} s",
+                            stringResource(R.string.job_finished, job.printTimeMs / 1000f),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary,
                         )
@@ -1656,12 +1709,12 @@ internal fun JobCard(
                     TextButton(
                         onClick = onCancel,
                         modifier = Modifier.testTag("job-cancel"),
-                    ) { Text("Cancel job") }
+                    ) { Text(stringResource(R.string.action_cancel_job)) }
                 } else {
                     TextButton(
                         onClick = onDismiss,
                         modifier = Modifier.testTag("job-dismiss"),
-                    ) { Text("Dismiss") }
+                    ) { Text(stringResource(R.string.action_dismiss)) }
                 }
             }
         }
@@ -1698,12 +1751,12 @@ internal fun ErrorBanner(
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier.testTag("error-dismiss"),
-                ) { Text("Dismiss") }
+                ) { Text(stringResource(R.string.action_dismiss)) }
                 if (showResume) {
                     Button(
                         onClick = onResume,
                         modifier = Modifier.testTag("error-resume"),
-                    ) { Text("Resume printer") }
+                    ) { Text(stringResource(R.string.action_resume_printer)) }
                 }
             }
         }
@@ -1721,20 +1774,22 @@ internal fun DiagnosticsCard(log: List<String>) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Diagnostics",
+                    stringResource(R.string.diagnostics_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = { expanded = !expanded }) {
-                    Text(if (expanded) "Hide" else "Show")
+                    Text(
+                        stringResource(if (expanded) R.string.action_hide else R.string.action_show),
+                    )
                 }
             }
             if (expanded) {
                 Spacer(Modifier.height(4.dp))
                 if (log.isEmpty()) {
                     Text(
-                        "No log entries yet.",
+                        stringResource(R.string.diagnostics_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1767,14 +1822,20 @@ internal fun PrintBar(
     canPrint: Boolean,
     onPrint: () -> Unit,
 ) {
-    val reason = when {
-        editor.source == null -> "Choose a photo"
-        !printer.connection.connected ->
-            if (printer.connection.connecting) "Connecting…" else "Connect the printer to print"
-        printer.status?.hasAlert == true -> "Resolve the printer alert first"
-        printer.busy -> "Printing…"
-        else -> "Ready"
-    }
+    val reason = stringResource(
+        when {
+            editor.source == null -> R.string.reason_choose_photo
+            !printer.connection.connected ->
+                if (printer.connection.connecting) {
+                    R.string.printer_connecting
+                } else {
+                    R.string.reason_connect_printer
+                }
+            printer.status?.hasAlert == true -> R.string.reason_alert
+            printer.busy -> R.string.reason_printing
+            else -> R.string.status_ready
+        },
+    )
 
     Surface(tonalElevation = 3.dp, color = MaterialTheme.colorScheme.surface) {
         Row(
@@ -1787,7 +1848,12 @@ internal fun PrintBar(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "$PRINT_WIDTH×$PRINT_HEIGHT px · ${editor.fit.label}",
+                    stringResource(
+                        R.string.print_bar_size,
+                        PRINT_WIDTH,
+                        PRINT_HEIGHT,
+                        stringResource(editor.fit.labelRes),
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Text(
@@ -1803,7 +1869,9 @@ internal fun PrintBar(
                 modifier = Modifier.testTag("print-action"),
             ) {
                 Text(
-                    if (editor.preparing) "Preparing…" else "Print",
+                    stringResource(
+                        if (editor.preparing) R.string.preparing else R.string.action_print,
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )

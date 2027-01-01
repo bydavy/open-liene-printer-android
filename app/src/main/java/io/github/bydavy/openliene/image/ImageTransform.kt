@@ -1,15 +1,16 @@
 package io.github.bydavy.openliene.image
 
 import android.graphics.Bitmap
+import io.github.bydavy.openliene.R
 import kotlin.math.max
 import kotlin.math.min
 
-enum class Fit(val label: String) {
+enum class Fit(val labelRes: Int) {
     /** Whole photo, padded with white. */
-    Contain("Fit"),
+    Contain(R.string.fit_label),
 
     /** Fill the 2:3 print, cropping the overflow. */
-    Cover("Fill"),
+    Cover(R.string.fill_label),
 }
 
 /** 2× the printer's native 300 dpi output. */

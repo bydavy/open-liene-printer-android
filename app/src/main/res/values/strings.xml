@@ -1,4 +1,182 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Open Liene</string>
+
+    <!-- Top bar and general -->
+    <string name="subtitle_photo_printer">Photo printer</string>
+    <string name="unofficial_footer">Unofficial app · not affiliated with Liene or Hannto</string>
+    <string name="action_back">Back</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_replace">Replace</string>
+    <string name="action_rotate_90">Rotate 90°</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_done">Done</string>
+    <string name="action_print">Print</string>
+    <string name="action_print_now">Print now</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_cancel_job">Cancel job</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_resume_printer">Resume printer</string>
+    <string name="action_connect">Connect</string>
+    <string name="action_disconnect">Disconnect</string>
+    <string name="action_bluetooth_settings">Bluetooth settings</string>
+    <string name="action_choose">Choose</string>
+    <string name="action_choose_photo">Choose photo</string>
+    <string name="action_randomize_photos">Randomize photos</string>
+    <string name="action_show">Show</string>
+    <string name="action_hide">Hide</string>
+
+    <!-- Titles and card labels -->
+    <string name="title_collage">Collage</string>
+    <string name="title_frame_photo">Frame photo</string>
+    <string name="title_print_preview">Print preview</string>
+    <string name="label_photo">Photo</string>
+    <string name="label_copies">Copies</string>
+    <string name="label_framing">Framing</string>
+    <string name="label_resolution">Resolution</string>
+    <string name="label_printer">Printer</string>
+    <string name="label_layout">Layout</string>
+    <string name="label_borders">Borders</string>
+    <string name="label_zoom">Zoom</string>
+    <string name="label_prints">Prints</string>
+    <string name="print_settings">Print settings</string>
+    <string name="share_photo_title">Share a photo</string>
+    <string name="share_photo_hint">From any gallery app, tap Share and choose Open Liene. Or pick a photo here.</string>
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="diagnostics_empty">No log entries yet.</string>
+    <string name="borders_label">borders</string>
+    <string name="no_borders_label">no borders</string>
+
+    <!-- Printer status and print readiness -->
+    <string name="status_ready">Ready</string>
+    <string name="status_printing">Printing</string>
+    <string name="status_initializing">Initializing</string>
+    <string name="status_sleeping">Sleeping</string>
+    <string name="status_powered_off">Powered off</string>
+    <string name="status_error">Printer error</string>
+    <string name="status_unknown">Unknown state</string>
+    <string name="printer_connected">Connected</string>
+    <string name="printer_connecting">Connecting…</string>
+    <string name="reason_connect_printer">Connect the printer to print</string>
+    <string name="reason_alert">Resolve the printer alert first</string>
+    <string name="reason_printing">Printing…</string>
+    <string name="reason_choose_photo">Choose a photo</string>
+    <string name="preparing">Preparing…</string>
+    <string name="preparing_collage">Preparing collage…</string>
+
+    <!-- Formatted values -->
+    <string name="photo_of">Photo %1$d of %2$d</string>
+    <string name="photos_layout">%1$d photos · %2$s</string>
+    <string name="print_size_compact">%1$d×%2$d px · 2×3 in</string>
+    <string name="print_size_spaced">%1$d × %2$d px · 2×3 in</string>
+    <string name="resolution_px">%1$d × %2$d px</string>
+    <string name="print_bar_size">%1$d×%2$d px · %3$s</string>
+    <string name="collage_preview_details">%1$d × %2$d px · %3$s · %4$s</string>
+    <string name="collage_preview_summary">%1$s · %2$d×%3$d</string>
+    <string name="rotation_value">%1$d°</string>
+    <string name="zoom_value">%1$.1f×</string>
+    <string name="device_model_firmware">%1$s · %2$s</string>
+    <string name="device_serial">Serial %1$s</string>
+    <string name="job_with_id">Print job #%1$d</string>
+    <string name="job_label">Print job</string>
+    <string name="job_uploading">Uploading %1$d/%2$d frames</string>
+    <string name="job_state_with_page">%1$s · page %2$d</string>
+    <string name="job_bytes">%1$d / %2$d bytes</string>
+    <string name="job_finished">Finished in %1$.1f s</string>
+
+    <plurals name="copies_count">
+        <item quantity="one">%d copy</item>
+        <item quantity="other">%d copies</item>
+    </plurals>
+
+    <!-- Framing -->
+    <string name="fit_label">Fit</string>
+    <string name="fill_label">Fill</string>
+    <string name="framing_fit">Fit (white borders)</string>
+    <string name="framing_fill">Fill (no borders)</string>
+
+    <!-- Collage layouts -->
+    <string name="layout_vertical">Vertical</string>
+    <string name="layout_horizontal">Horizontal</string>
+    <string name="layout_top_focus">Top focus</string>
+    <string name="layout_left_focus">Left focus</string>
+    <string name="layout_left_hero">Left hero</string>
+    <string name="layout_top_hero">Top hero</string>
+    <string name="layout_grid_2x2">2×2</string>
+    <string name="layout_4_down">4 down</string>
+    <string name="layout_4_across">4 across</string>
+
+    <!-- Hints and content descriptions -->
+    <string name="desc_collage_preview">Collage preview — pinch or drag a photo to reframe it</string>
+    <string name="desc_collage_print_preview">Collage print preview</string>
+    <string name="collage_reframe_hint">Pinch or drag a photo to reframe it; tap one to rotate or fine-tune.</string>
+    <string name="frame_photo_hint">Pinch to zoom and drag to choose the part of the photo to print.</string>
+    <string name="frame_photo_scope">Rotate and Replace apply only to this photo.</string>
+    <string name="collage_layout_hint">Pick a layout, then print. Randomize shuffles the photos.</string>
+    <string name="zoom_hint">Pinch to zoom and drag to frame the 2:3 print.</string>
+    <string name="fit_hint">The whole photo is printed, with white borders where needed.</string>
+
+    <!-- Print confirmation -->
+    <string name="confirm_print_title">Print this photo?</string>
+    <string name="final_composition">Final 2×3 composition</string>
+    <string name="battery_empty_warning">Printer battery is empty. Connect power before printing.</string>
+    <string name="battery_low_warning">Printer battery is low. Connect power for a reliable print.</string>
+    <string name="printer_not_ready">The printer is no longer ready.</string>
+
+    <!-- Printer card -->
+    <string name="printer_connect_hint">Connect to see battery, alerts, and printer status.</string>
+    <string name="pair_hint">Pair the printer in Android\'s Bluetooth settings first.</string>
+
+    <!-- Printer alerts -->
+    <string name="alert_paper_empty">Paper empty — load a 2×3 cartridge</string>
+    <string name="alert_paper_jam">Paper jam or paper error</string>
+    <string name="alert_paper_not_picked">Paper was not picked up</string>
+    <string name="alert_paper_not_removed">Printed paper was not removed</string>
+    <string name="alert_paper_detection">Paper detection error</string>
+    <string name="alert_paper_feed">Paper feed error</string>
+    <string name="alert_door_open">Printer door is open</string>
+    <string name="alert_reboot">Printer needs a reboot</string>
+    <string name="alert_ribbon_empty">Ribbon empty — replace the cartridge</string>
+    <string name="alert_ribbon_jam">Ribbon jam</string>
+    <string name="alert_ribbon_error">Ribbon error</string>
+    <string name="alert_battery_hot">Battery too hot or shut down</string>
+    <string name="alert_battery_temp">Battery temperature high</string>
+    <string name="alert_battery_low">Battery low — connect power</string>
+    <string name="alert_fallback">Printer alert</string>
+
+    <!-- Battery -->
+    <string name="battery_empty">Battery empty</string>
+    <string name="battery_low">Battery low</string>
+    <string name="battery_50">Battery 50%</string>
+    <string name="battery_75">Battery 75%</string>
+    <string name="battery_full">Battery full</string>
+    <string name="battery_unknown">Battery %1$d/4</string>
+
+    <!-- Job states -->
+    <string name="job_state_aborted">Aborted</string>
+    <string name="job_state_canceled">Canceled</string>
+    <string name="job_state_finished">Finished</string>
+    <string name="job_state_pending">Pending</string>
+
+    <!-- Print service notifications -->
+    <string name="notification_preparing">Preparing print…</string>
+    <string name="notification_printing_page">Printing page %1$d</string>
+    <string name="notification_waiting">Waiting for the printer (%1$s)</string>
+    <string name="notification_finished">Print finished</string>
+    <string name="notification_canceled">Print canceled</string>
+    <string name="notification_aborted">Print aborted</string>
+    <string name="notification_failed">Print failed</string>
+    <string name="channel_printing">Printing</string>
+    <string name="channel_description">Photo upload and print progress</string>
+
+    <!-- Errors -->
+    <string name="error_select_2_4">Select 2–4 photos to build a collage.</string>
+    <string name="error_bluetooth_permission">Bluetooth permission is required to reach the printer. Allow Nearby devices access in Android settings.</string>
+    <string name="error_load_photo">Could not load that photo</string>
+    <string name="error_collage_min">Select at least two photos for a collage.</string>
+    <string name="error_build_collage">Could not build the collage</string>
+    <string name="error_replace_photo">Could not replace that photo</string>
+    <string name="error_prepare_collage">Could not prepare the collage</string>
+    <string name="error_prepare_photo">Could not prepare the photo for printing</string>
 </resources>

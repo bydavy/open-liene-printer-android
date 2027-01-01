@@ -1,5 +1,6 @@
 package io.github.bydavy.openliene.printer
 
+import io.github.bydavy.openliene.R
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,10 +11,10 @@ import org.junit.Test
 class PrinterStatusTest {
     @Test
     fun labelsKnownAlertsAndFallsBackForUnknownCodes() {
-        assertEquals("Paper empty — load a 2×3 cartridge", alertLabel(5402))
-        assertEquals("Printer door is open", alertLabel(5506))
-        assertEquals("Battery low — connect power", alertLabel(9005))
-        assertEquals("Printer alert", alertLabel(1234))
+        assertEquals(R.string.alert_paper_empty, alertLabelRes(5402))
+        assertEquals(R.string.alert_door_open, alertLabelRes(5506))
+        assertEquals(R.string.alert_battery_low, alertLabelRes(9005))
+        assertEquals(R.string.alert_fallback, alertLabelRes(1234))
     }
 
     @Test
@@ -38,7 +39,7 @@ class PrinterStatusTest {
         assertEquals(listOf(5402), status.alerts)
         assertEquals(4, status.battery)
         assertTrue(status.hasAlert)
-        assertEquals("Paper empty — load a 2×3 cartridge", status.headline())
+        assertEquals(R.string.alert_paper_empty, status.headlineRes())
 
         val info = parseInfo(
             JSONArray()
@@ -70,21 +71,21 @@ class PrinterStatusTest {
         val error = ready.copy(state = 60)
         val unknown = ready.copy(state = 999)
 
-        assertEquals("Ready", ready.headline())
-        assertEquals("Printing", printing.headline())
-        assertEquals("Printer error", error.headline())
+        assertEquals(R.string.status_ready, ready.headlineRes())
+        assertEquals(R.string.status_printing, printing.headlineRes())
+        assertEquals(R.string.status_error, error.headlineRes())
         assertFalse(ready.hasAlert)
         assertTrue(error.hasAlert)
-        assertEquals("Unknown state", unknown.headline())
+        assertEquals(R.string.status_unknown, unknown.headlineRes())
     }
 
     @Test
     fun labelsJobStates() {
-        assertEquals("Printing", jobStateLabel(3))
-        assertEquals("Aborted", jobStateLabel(7))
-        assertEquals("Canceled", jobStateLabel(8))
-        assertEquals("Finished", jobStateLabel(9))
-        assertEquals("Pending", jobStateLabel(4))
-        assertEquals("Pending", jobStateLabel(null))
+        assertEquals(R.string.status_printing, jobStateLabelRes(3))
+        assertEquals(R.string.job_state_aborted, jobStateLabelRes(7))
+        assertEquals(R.string.job_state_canceled, jobStateLabelRes(8))
+        assertEquals(R.string.job_state_finished, jobStateLabelRes(9))
+        assertEquals(R.string.job_state_pending, jobStateLabelRes(4))
+        assertEquals(R.string.job_state_pending, jobStateLabelRes(null))
     }
 }

@@ -1,5 +1,7 @@
 package io.github.bydavy.openliene.printer
 
+import androidx.annotation.StringRes
+import io.github.bydavy.openliene.R
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -12,15 +14,16 @@ data class PrinterStatus(
     val hasAlert: Boolean
         get() = alerts.isNotEmpty() || state == 60
 
-    fun headline(): String = when {
-        alerts.isNotEmpty() -> alertLabel(alerts.first())
-        state == 10 -> "Initializing"
-        state == 20 -> "Ready"
-        state == 30 -> "Sleeping"
-        state == 40 -> "Printing"
-        state == 50 -> "Powered off"
-        state == 60 -> "Printer error"
-        else -> "Unknown state"
+    @StringRes
+    fun headlineRes(): Int = when {
+        alerts.isNotEmpty() -> alertLabelRes(alerts.first())
+        state == 10 -> R.string.status_initializing
+        state == 20 -> R.string.status_ready
+        state == 30 -> R.string.status_sleeping
+        state == 40 -> R.string.status_printing
+        state == 50 -> R.string.status_powered_off
+        state == 60 -> R.string.status_error
+        else -> R.string.status_unknown
     }
 }
 
@@ -62,43 +65,46 @@ fun parseAlerts(value: String): List<Int> =
         .filter { it != 0 }
         .toList()
 
-fun alertLabel(code: Int): String = when (code) {
-    5402 -> "Paper empty — load a 2×3 cartridge"
-    5403 -> "Paper jam or paper error"
-    5414 -> "Paper was not picked up"
-    5417 -> "Printed paper was not removed"
-    5418 -> "Paper detection error"
-    5419, 5420 -> "Paper feed error"
-    5506 -> "Printer door is open"
-    6002 -> "Printer needs a reboot"
-    8101 -> "Ribbon empty — replace the cartridge"
-    8103 -> "Ribbon jam"
-    8106, 8199 -> "Ribbon error"
-    9002 -> "Battery too hot or shut down"
-    9004 -> "Battery temperature high"
-    9005 -> "Battery low — connect power"
-    else -> "Printer alert"
+@StringRes
+fun alertLabelRes(code: Int): Int = when (code) {
+    5402 -> R.string.alert_paper_empty
+    5403 -> R.string.alert_paper_jam
+    5414 -> R.string.alert_paper_not_picked
+    5417 -> R.string.alert_paper_not_removed
+    5418 -> R.string.alert_paper_detection
+    5419, 5420 -> R.string.alert_paper_feed
+    5506 -> R.string.alert_door_open
+    6002 -> R.string.alert_reboot
+    8101 -> R.string.alert_ribbon_empty
+    8103 -> R.string.alert_ribbon_jam
+    8106, 8199 -> R.string.alert_ribbon_error
+    9002 -> R.string.alert_battery_hot
+    9004 -> R.string.alert_battery_temp
+    9005 -> R.string.alert_battery_low
+    else -> R.string.alert_fallback
 }
 
-fun jobStateLabel(state: Int?): String = when (state) {
-    3 -> "Printing"
-    7 -> "Aborted"
-    8 -> "Canceled"
-    9 -> "Finished"
-    else -> "Pending"
+@StringRes
+fun jobStateLabelRes(state: Int?): Int = when (state) {
+    3 -> R.string.status_printing
+    7 -> R.string.job_state_aborted
+    8 -> R.string.job_state_canceled
+    9 -> R.string.job_state_finished
+    else -> R.string.job_state_pending
 }
 
 /**
  * The printer reports battery as a 0–4 level (the vendor battery painter uses
  * 0/25/50/75/100% fill), not a percentage. `4` means full.
  */
-fun batteryLabel(level: Int): String = when (level) {
-    0 -> "Battery empty"
-    1 -> "Battery low"
-    2 -> "Battery 50%"
-    3 -> "Battery 75%"
-    4 -> "Battery full"
-    else -> "Battery $level/4"
+@StringRes
+fun batteryLabelRes(level: Int): Int = when (level) {
+    0 -> R.string.battery_empty
+    1 -> R.string.battery_low
+    2 -> R.string.battery_50
+    3 -> R.string.battery_75
+    4 -> R.string.battery_full
+    else -> R.string.battery_unknown
 }
 
 fun isBatteryLow(level: Int): Boolean = level <= 1
