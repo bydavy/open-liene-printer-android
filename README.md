@@ -181,6 +181,10 @@ Share, Bluetooth connect, status, and printing were verified on a Pixel 11 Pro
 (Android 17) with an N200 Pro. The UI and image pipeline are also smoke-tested
 on an Android 15 emulator.
 
+Pushes to `main` and pull requests run these checks plus lint, detekt, and a
+debug build in CI — see [docs/ci.md](docs/ci.md) for watching and debugging
+runs.
+
 ## Releasing
 
 Push a `vMAJOR.MINOR.PATCH` tag. `.github/workflows/release.yml` builds the
