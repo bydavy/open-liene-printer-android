@@ -5,8 +5,8 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import io.github.bydavy.openliene.protocol.Methods
-import io.github.bydavy.openliene.protocol.STATUS_PROPS
 import io.github.bydavy.openliene.protocol.INFO_PROPS
+import io.github.bydavy.openliene.protocol.STATUS_PROPS
 import io.github.bydavy.openliene.protocol.cancelJobParams
 import io.github.bydavy.openliene.protocol.dataFrames
 import io.github.bydavy.openliene.protocol.getPropParams

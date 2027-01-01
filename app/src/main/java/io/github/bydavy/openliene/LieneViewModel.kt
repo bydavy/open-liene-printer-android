@@ -149,9 +149,7 @@ class LieneViewModel(
                         photoLoader.loadOriented(uri, ImageStore.MAX_PREVIEW_DIMENSION).bitmap,
                     )
                 }
-                if (photos.size < 2) {
-                    throw IllegalArgumentException("Select at least two readable photos")
-                }
+                require(photos.size >= 2) { "Select at least two readable photos" }
                 val layouts = collageLayoutsFor(photos.size, borders = true)
                 val layout = layouts.first()
                 val preview = withContext(Dispatchers.IO) {

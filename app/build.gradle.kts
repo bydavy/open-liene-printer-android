@@ -8,6 +8,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("io.github.takahirom.roborazzi")
+    id("io.gitlab.arturbosch.detekt")
 }
 
 val appVersionName = (findProperty("appVersionName") as String?) ?: "0.4.0"
@@ -145,6 +146,15 @@ roborazzi {
     outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
 }
 
+// Default detekt rules plus the ktlint-based formatting ruleset. The
+// baseline records the findings that exist today so CI only fails on new
+// ones; regenerate with :app:detektBaseline after intentional cleanups.
+detekt {
+    buildUponDefaultConfig = true
+    config.from(file("config/detekt.yml"))
+    baseline = file("config/detekt-baseline.xml")
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
@@ -175,4 +185,6 @@ dependencies {
 
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
+
+    detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8")
 }

@@ -3,7 +3,6 @@ package io.github.bydavy.openliene.printer
 import androidx.annotation.StringRes
 import io.github.bydavy.openliene.R
 import org.json.JSONArray
-import org.json.JSONObject
 
 data class PrinterStatus(
     val state: Int,

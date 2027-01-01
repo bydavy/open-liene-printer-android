@@ -32,6 +32,9 @@ jobs:
       - name: Lint
         run: ./gradlew --no-daemon :app:lintDebug
 
+      - name: Detekt
+        run: ./gradlew --no-daemon :app:detekt
+
       - name: Build debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
 

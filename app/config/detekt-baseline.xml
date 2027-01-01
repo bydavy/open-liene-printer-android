@@ -1,0 +1,199 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:MainScreen.kt$@Composable internal fun JobCard( printer: PrinterUiState, onCancel: () -&gt; Unit, onDismiss: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:MainScreen.kt$@Composable internal fun PrinterCard( printer: PrinterUiState, onConnect: () -&gt; Unit, onDisconnect: () -&gt; Unit, onRefresh: () -&gt; Unit, onResume: () -&gt; Unit, onSettings: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:MainScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun MainScreen(viewModel: LieneViewModel)</ID>
+    <ID>CyclomaticComplexMethod:PrintService.kt$PrintService$override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int</ID>
+    <ID>CyclomaticComplexMethod:PrinterStatus.kt$@StringRes fun alertLabelRes(code: Int): Int</ID>
+    <ID>ImportOrdering:MainScreen.kt$import android.Manifest import android.content.Context import android.content.Intent import android.content.pm.PackageManager import android.os.Build import android.provider.Settings import androidx.activity.compose.BackHandler import androidx.activity.compose.rememberLauncherForActivityResult import androidx.activity.result.PickVisualMediaRequest import androidx.activity.result.contract.ActivityResultContracts import androidx.compose.foundation.Canvas import androidx.compose.foundation.Image import androidx.compose.foundation.background import androidx.compose.foundation.border import androidx.compose.foundation.clickable import androidx.compose.foundation.gestures.detectTapGestures import androidx.compose.foundation.gestures.detectTransformGestures import androidx.compose.foundation.layout.Arrangement import androidx.compose.foundation.layout.Box import androidx.compose.foundation.layout.BoxWithConstraints import androidx.compose.foundation.layout.Column import androidx.compose.foundation.layout.PaddingValues import androidx.compose.foundation.layout.Row import androidx.compose.foundation.layout.Spacer import androidx.compose.foundation.layout.aspectRatio import androidx.compose.foundation.layout.fillMaxSize import androidx.compose.foundation.layout.fillMaxWidth import androidx.compose.foundation.layout.height import androidx.compose.foundation.layout.navigationBarsPadding import androidx.compose.foundation.layout.padding import androidx.compose.foundation.layout.size import androidx.compose.foundation.layout.width import androidx.compose.foundation.lazy.LazyRow import androidx.compose.foundation.lazy.items import androidx.compose.foundation.rememberScrollState import androidx.compose.foundation.shape.CircleShape import androidx.compose.foundation.shape.RoundedCornerShape import androidx.compose.foundation.verticalScroll import androidx.compose.material3.AlertDialog import androidx.compose.material3.Button import androidx.compose.material3.Card import androidx.compose.material3.CardDefaults import androidx.compose.material3.Checkbox import androidx.compose.material3.CircularProgressIndicator import androidx.compose.material3.ExperimentalMaterial3Api import androidx.compose.material3.FilterChip import androidx.compose.material3.LinearProgressIndicator import androidx.compose.material3.MaterialTheme import androidx.compose.material3.OutlinedButton import androidx.compose.material3.Scaffold import androidx.compose.material3.Slider import androidx.compose.material3.Surface import androidx.compose.material3.Text import androidx.compose.material3.TextButton import androidx.compose.material3.TopAppBar import androidx.compose.runtime.Composable import androidx.compose.runtime.getValue import androidx.compose.runtime.mutableStateOf import androidx.compose.runtime.remember import androidx.compose.runtime.setValue import androidx.compose.ui.Alignment import androidx.compose.ui.Modifier import androidx.compose.ui.draw.clipToBounds import androidx.compose.ui.geometry.Offset import androidx.compose.ui.geometry.Size import androidx.compose.ui.graphics.Color import androidx.compose.ui.graphics.FilterQuality import androidx.compose.ui.graphics.asImageBitmap import androidx.compose.ui.input.pointer.pointerInput import androidx.compose.ui.layout.ContentScale import androidx.compose.ui.platform.testTag import androidx.compose.ui.res.pluralStringResource import androidx.compose.ui.res.stringResource import androidx.compose.ui.semantics.Role import androidx.compose.ui.text.font.FontWeight import androidx.compose.ui.text.style.TextAlign import androidx.compose.ui.text.style.TextOverflow import androidx.compose.ui.unit.IntOffset import androidx.compose.ui.unit.IntSize import androidx.compose.ui.unit.dp import androidx.compose.ui.unit.sp import androidx.core.content.ContextCompat import androidx.lifecycle.compose.collectAsStateWithLifecycle import io.github.bydavy.openliene.CollageStage import io.github.bydavy.openliene.CollageState import io.github.bydavy.openliene.LieneViewModel import io.github.bydavy.openliene.R import io.github.bydavy.openliene.image.CollageLayout import io.github.bydavy.openliene.image.EditorState import io.github.bydavy.openliene.image.Fit import io.github.bydavy.openliene.image.ImageStore import io.github.bydavy.openliene.image.collageLayoutsFor import io.github.bydavy.openliene.image.PRINT_HEIGHT import io.github.bydavy.openliene.image.PRINT_WIDTH import io.github.bydavy.openliene.image.computeDrawRect import io.github.bydavy.openliene.printer.PrinterUiState import io.github.bydavy.openliene.printer.alertLabelRes import io.github.bydavy.openliene.printer.batteryLabelRes import io.github.bydavy.openliene.printer.isBatteryLow import io.github.bydavy.openliene.printer.jobStateLabelRes import kotlin.math.roundToInt</ID>
+    <ID>ImportOrdering:PrinterRepository.kt$import android.annotation.SuppressLint import android.bluetooth.BluetoothAdapter import android.bluetooth.BluetoothManager import android.content.Context import io.github.bydavy.openliene.protocol.Methods import io.github.bydavy.openliene.protocol.INFO_PROPS import io.github.bydavy.openliene.protocol.STATUS_PROPS import io.github.bydavy.openliene.protocol.cancelJobParams import io.github.bydavy.openliene.protocol.dataFrames import io.github.bydavy.openliene.protocol.getPropParams import io.github.bydavy.openliene.protocol.jobInfoParams import io.github.bydavy.openliene.protocol.parseJobInfo import io.github.bydavy.openliene.protocol.printJobParams import kotlinx.coroutines.CoroutineScope import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.Job import kotlinx.coroutines.SupervisorJob import kotlinx.coroutines.delay import kotlinx.coroutines.flow.MutableStateFlow import kotlinx.coroutines.flow.StateFlow import kotlinx.coroutines.flow.asStateFlow import kotlinx.coroutines.flow.update import kotlinx.coroutines.launch import kotlinx.coroutines.sync.Mutex import kotlinx.coroutines.sync.withLock import org.json.JSONArray import java.io.File import java.io.IOException import java.time.LocalTime import java.time.format.DateTimeFormatter</ID>
+    <ID>InstanceOfCheckForException:BluetoothPrinter.kt$BluetoothPrinter$e is IOException</ID>
+    <ID>LongMethod:MainScreen.kt$@Composable internal fun CollageEditorContent( collage: CollageState, error: String?, connected: Boolean, onDismissError: () -&gt; Unit, onResume: () -&gt; Unit, onLayout: (CollageLayout) -&gt; Unit, onBorders: (Boolean) -&gt; Unit, onTransformPhoto: (Int, Float, Float, Float, Float, Float) -&gt; Unit, onEditPhoto: (Int) -&gt; Unit, onRandomize: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:MainScreen.kt$@Composable internal fun CollagePhotoFrameContent( collage: CollageState, index: Int, onGesture: (Float, Float, Float, Float, Float) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:MainScreen.kt$@Composable internal fun CollagePrintPreviewContent( collage: CollageState, printer: PrinterUiState, error: String?, onCopies: (Int) -&gt; Unit, onConnect: () -&gt; Unit, onDisconnect: () -&gt; Unit, onRefresh: () -&gt; Unit, onResume: () -&gt; Unit, onSettings: () -&gt; Unit, onDismissError: () -&gt; Unit, onCancelJob: () -&gt; Unit, onDismissJob: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:MainScreen.kt$@Composable internal fun JobCard( printer: PrinterUiState, onCancel: () -&gt; Unit, onDismiss: () -&gt; Unit, )</ID>
+    <ID>LongMethod:MainScreen.kt$@Composable internal fun PhotoEditorCard( editor: EditorState, onChoose: () -&gt; Unit, onCollage: () -&gt; Unit, onRotate: () -&gt; Unit, onReset: () -&gt; Unit, onFit: (Fit) -&gt; Unit, onZoom: (Float) -&gt; Unit, onTransform: (Float, Float, Float, Float, Float) -&gt; Unit, )</ID>
+    <ID>LongMethod:MainScreen.kt$@Composable internal fun PrintConfirmationDialog( editor: EditorState, printer: PrinterUiState, onDismiss: () -&gt; Unit, onConfirm: () -&gt; Unit, )</ID>
+    <ID>LongMethod:MainScreen.kt$@Composable internal fun PrinterCard( printer: PrinterUiState, onConnect: () -&gt; Unit, onDisconnect: () -&gt; Unit, onRefresh: () -&gt; Unit, onResume: () -&gt; Unit, onSettings: () -&gt; Unit, )</ID>
+    <ID>LongMethod:MainScreen.kt$@Composable private fun FramedPreview( editor: EditorState, onTransform: (Float, Float, Float, Float, Float) -&gt; Unit, )</ID>
+    <ID>LongMethod:MainScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun MainScreen(viewModel: LieneViewModel)</ID>
+    <ID>LongMethod:PrinterRepository.kt$PrinterRepository$@SuppressLint("MissingPermission") suspend fun print(file: File, copies: Int): Boolean</ID>
+    <ID>LongParameterList:Collage.kt$( frame: PhotoFrame, zoomChange: Float, panPxX: Float, panPxY: Float, viewportWidth: Float, viewportHeight: Float, sourceWidth: Int, sourceHeight: Int, )</ID>
+    <ID>LongParameterList:Collage.kt$( id: String, nameRes: Int, rows: List&lt;Float&gt;, cols: List&lt;Float&gt;, margin: Float, gap: Float, )</ID>
+    <ID>LongParameterList:CollageScreenshotTest.kt$CollageScreenshotTest$( state: CollageState, onLayout: (CollageLayout) -&gt; Unit = {}, onBorders: (Boolean) -&gt; Unit = {}, onEditPhoto: (Int) -&gt; Unit = {}, onRandomize: () -&gt; Unit = {}, onPrint: () -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:EditorScreenshotTest.kt$EditorScreenshotTest$( battery: Int = 4, alerts: List&lt;Int&gt; = emptyList(), job: JobProgress? = null, busy: Boolean = false, uploadSent: Int = 0, uploadTotal: Int = 0, )</ID>
+    <ID>LongParameterList:EditorScreenshotTest.kt$EditorScreenshotTest$( editor: EditorState, printer: PrinterUiState, canPrint: Boolean, onChoose: () -&gt; Unit = {}, onCollage: () -&gt; Unit = {}, onRotate: () -&gt; Unit = {}, onReset: () -&gt; Unit = {}, onFit: (Fit) -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:ImagePrep.kt$( source: Bitmap, rotation: Int, fit: Fit, zoom: Float, panX: Float, panY: Float, width: Int, height: Int, )</ID>
+    <ID>LongParameterList:ImageTransform.kt$( sourceWidth: Int, sourceHeight: Int, canvasWidth: Float, canvasHeight: Float, fit: Fit, zoom: Float = 1f, panX: Float = 0f, panY: Float = 0f, )</ID>
+    <ID>LongParameterList:ImageTransform.kt$( state: EditorState, zoomChange: Float, panPxX: Float, panPxY: Float, viewportWidth: Float, viewportHeight: Float, sourceWidth: Int, sourceHeight: Int, )</ID>
+    <ID>LongParameterList:LieneViewModel.kt$LieneViewModel$( index: Int, zoomChange: Float, panPxX: Float, panPxY: Float, viewportWidth: Float, viewportHeight: Float, )</ID>
+    <ID>LongParameterList:MainScreen.kt$( collage: CollageState, error: String?, connected: Boolean, onDismissError: () -&gt; Unit, onResume: () -&gt; Unit, onLayout: (CollageLayout) -&gt; Unit, onBorders: (Boolean) -&gt; Unit, onTransformPhoto: (Int, Float, Float, Float, Float, Float) -&gt; Unit, onEditPhoto: (Int) -&gt; Unit, onRandomize: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:MainScreen.kt$( collage: CollageState, printer: PrinterUiState, error: String?, onCopies: (Int) -&gt; Unit, onConnect: () -&gt; Unit, onDisconnect: () -&gt; Unit, onRefresh: () -&gt; Unit, onResume: () -&gt; Unit, onSettings: () -&gt; Unit, onDismissError: () -&gt; Unit, onCancelJob: () -&gt; Unit, onDismissJob: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:MainScreen.kt$( editor: EditorState, onChoose: () -&gt; Unit, onCollage: () -&gt; Unit, onRotate: () -&gt; Unit, onReset: () -&gt; Unit, onFit: (Fit) -&gt; Unit, onZoom: (Float) -&gt; Unit, onTransform: (Float, Float, Float, Float, Float) -&gt; Unit, )</ID>
+    <ID>LongParameterList:MainScreen.kt$( printer: PrinterUiState, onConnect: () -&gt; Unit, onDisconnect: () -&gt; Unit, onRefresh: () -&gt; Unit, onResume: () -&gt; Unit, onSettings: () -&gt; Unit, )</ID>
+    <ID>MagicNumber:BluetoothPrinter.kt$BluetoothPrinter$250L</ID>
+    <ID>MagicNumber:BluetoothPrinter.kt$BluetoothPrinter$4096</ID>
+    <ID>MagicNumber:BluetoothPrinter.kt$BluetoothPrinter$500</ID>
+    <ID>MagicNumber:Collage.kt$0.38f</ID>
+    <ID>MagicNumber:Collage.kt$0.62f</ID>
+    <ID>MagicNumber:Collage.kt$3</ID>
+    <ID>MagicNumber:Collage.kt$4</ID>
+    <ID>MagicNumber:Collage.kt$8f</ID>
+    <ID>MagicNumber:Frame.kt$0xFF</ID>
+    <ID>MagicNumber:Frame.kt$16</ID>
+    <ID>MagicNumber:Frame.kt$24</ID>
+    <ID>MagicNumber:Frame.kt$3</ID>
+    <ID>MagicNumber:Frame.kt$8</ID>
+    <ID>MagicNumber:Frame.kt$Frame$0xFFFF</ID>
+    <ID>MagicNumber:Frame.kt$Frame$0xFFFF_FFFFL</ID>
+    <ID>MagicNumber:Frame.kt$Frame$10</ID>
+    <ID>MagicNumber:Frame.kt$Frame$14</ID>
+    <ID>MagicNumber:Frame.kt$Frame$16</ID>
+    <ID>MagicNumber:Frame.kt$Frame$18</ID>
+    <ID>MagicNumber:Frame.kt$Frame$255</ID>
+    <ID>MagicNumber:Frame.kt$Frame$3</ID>
+    <ID>MagicNumber:Frame.kt$Frame$4</ID>
+    <ID>MagicNumber:Frame.kt$Frame$5</ID>
+    <ID>MagicNumber:Frame.kt$Frame$6</ID>
+    <ID>MagicNumber:Frame.kt$Frame.Companion$10</ID>
+    <ID>MagicNumber:Frame.kt$Frame.Companion$14</ID>
+    <ID>MagicNumber:Frame.kt$Frame.Companion$16</ID>
+    <ID>MagicNumber:Frame.kt$Frame.Companion$18</ID>
+    <ID>MagicNumber:Frame.kt$Frame.Companion$3</ID>
+    <ID>MagicNumber:Frame.kt$Frame.Companion$4</ID>
+    <ID>MagicNumber:Frame.kt$Frame.Companion$5</ID>
+    <ID>MagicNumber:Frame.kt$Frame.Companion$6</ID>
+    <ID>MagicNumber:FrameReader.kt$FrameReader$18</ID>
+    <ID>MagicNumber:FrameReader.kt$FrameReader$3</ID>
+    <ID>MagicNumber:ImagePrep.kt$4</ID>
+    <ID>MagicNumber:ImagePrep.kt$40</ID>
+    <ID>MagicNumber:ImagePrep.kt$92</ID>
+    <ID>MagicNumber:ImageStore.kt$ImageStore$180f</ID>
+    <ID>MagicNumber:ImageStore.kt$ImageStore$360</ID>
+    <ID>MagicNumber:ImageStore.kt$ImageStore$8</ID>
+    <ID>MagicNumber:ImageStore.kt$ImageStore$90f</ID>
+    <ID>MagicNumber:ImageTransform.kt$8f</ID>
+    <ID>MagicNumber:LieneViewModel.kt$LieneViewModel$4</ID>
+    <ID>MagicNumber:LieneViewModel.kt$LieneViewModel$600</ID>
+    <ID>MagicNumber:LieneViewModel.kt$LieneViewModel$8f</ID>
+    <ID>MagicNumber:LieneViewModel.kt$LieneViewModel$9</ID>
+    <ID>MagicNumber:LieneViewModel.kt$LieneViewModel$900</ID>
+    <ID>MagicNumber:MainScreen.kt$0.4f</ID>
+    <ID>MagicNumber:MainScreen.kt$0.6f</ID>
+    <ID>MagicNumber:MainScreen.kt$0.72f</ID>
+    <ID>MagicNumber:MainScreen.kt$0.7f</ID>
+    <ID>MagicNumber:MainScreen.kt$0xFFBDBDBD</ID>
+    <ID>MagicNumber:MainScreen.kt$1.01f</ID>
+    <ID>MagicNumber:MainScreen.kt$1000f</ID>
+    <ID>MagicNumber:MainScreen.kt$20</ID>
+    <ID>MagicNumber:MainScreen.kt$3</ID>
+    <ID>MagicNumber:MainScreen.kt$3f</ID>
+    <ID>MagicNumber:MainScreen.kt$4</ID>
+    <ID>MagicNumber:MainScreen.kt$40</ID>
+    <ID>MagicNumber:MainScreen.kt$50</ID>
+    <ID>MagicNumber:MainScreen.kt$60</ID>
+    <ID>MagicNumber:MainScreen.kt$80</ID>
+    <ID>MagicNumber:MainScreen.kt$9</ID>
+    <ID>MagicNumber:PrintService.kt$PrintService$10</ID>
+    <ID>MagicNumber:PrintService.kt$PrintService$100</ID>
+    <ID>MagicNumber:PrintService.kt$PrintService$1000L</ID>
+    <ID>MagicNumber:PrintService.kt$PrintService$3</ID>
+    <ID>MagicNumber:PrintService.kt$PrintService$60</ID>
+    <ID>MagicNumber:PrintService.kt$PrintService$7</ID>
+    <ID>MagicNumber:PrintService.kt$PrintService$8</ID>
+    <ID>MagicNumber:PrintService.kt$PrintService$9</ID>
+    <ID>MagicNumber:PrinterRepository.kt$PrinterRepository$10_000</ID>
+    <ID>MagicNumber:PrinterRepository.kt$PrinterRepository$1_000</ID>
+    <ID>MagicNumber:PrinterRepository.kt$PrinterRepository$200</ID>
+    <ID>MagicNumber:PrinterRepository.kt$PrinterRepository$20_000</ID>
+    <ID>MagicNumber:PrinterRepository.kt$PrinterRepository$240_000</ID>
+    <ID>MagicNumber:PrinterRepository.kt$PrinterRepository$2_000</ID>
+    <ID>MagicNumber:PrinterStatus.kt$3</ID>
+    <ID>MagicNumber:PrinterStatus.kt$4</ID>
+    <ID>MagicNumber:PrinterStatus.kt$5402</ID>
+    <ID>MagicNumber:PrinterStatus.kt$5403</ID>
+    <ID>MagicNumber:PrinterStatus.kt$5414</ID>
+    <ID>MagicNumber:PrinterStatus.kt$5417</ID>
+    <ID>MagicNumber:PrinterStatus.kt$5418</ID>
+    <ID>MagicNumber:PrinterStatus.kt$5419</ID>
+    <ID>MagicNumber:PrinterStatus.kt$5420</ID>
+    <ID>MagicNumber:PrinterStatus.kt$5506</ID>
+    <ID>MagicNumber:PrinterStatus.kt$6002</ID>
+    <ID>MagicNumber:PrinterStatus.kt$7</ID>
+    <ID>MagicNumber:PrinterStatus.kt$8</ID>
+    <ID>MagicNumber:PrinterStatus.kt$8101</ID>
+    <ID>MagicNumber:PrinterStatus.kt$8103</ID>
+    <ID>MagicNumber:PrinterStatus.kt$8106</ID>
+    <ID>MagicNumber:PrinterStatus.kt$8199</ID>
+    <ID>MagicNumber:PrinterStatus.kt$9</ID>
+    <ID>MagicNumber:PrinterStatus.kt$9002</ID>
+    <ID>MagicNumber:PrinterStatus.kt$9004</ID>
+    <ID>MagicNumber:PrinterStatus.kt$9005</ID>
+    <ID>MagicNumber:PrinterStatus.kt$PrinterStatus$10</ID>
+    <ID>MagicNumber:PrinterStatus.kt$PrinterStatus$20</ID>
+    <ID>MagicNumber:PrinterStatus.kt$PrinterStatus$30</ID>
+    <ID>MagicNumber:PrinterStatus.kt$PrinterStatus$40</ID>
+    <ID>MagicNumber:PrinterStatus.kt$PrinterStatus$50</ID>
+    <ID>MagicNumber:PrinterStatus.kt$PrinterStatus$60</ID>
+    <ID>MagicNumber:Protocol.kt$0xFFFF</ID>
+    <ID>MagicNumber:Protocol.kt$4</ID>
+    <ID>MagicNumber:Protocol.kt$JobInfo$7</ID>
+    <ID>MagicNumber:Protocol.kt$JobInfo$9</ID>
+    <ID>MagicNumber:Theme.kt$0xFF073318</ID>
+    <ID>MagicNumber:Theme.kt$0xFF0B2B4A</ID>
+    <ID>MagicNumber:Theme.kt$0xFF141619</ID>
+    <ID>MagicNumber:Theme.kt$0xFF1A1C1F</ID>
+    <ID>MagicNumber:Theme.kt$0xFF1C1E22</ID>
+    <ID>MagicNumber:Theme.kt$0xFF1F4D2B</ID>
+    <ID>MagicNumber:Theme.kt$0xFF1F7A3D</ID>
+    <ID>MagicNumber:Theme.kt$0xFF2563A8</ID>
+    <ID>MagicNumber:Theme.kt$0xFF2E3238</ID>
+    <ID>MagicNumber:Theme.kt$0xFF2F5E8A</ID>
+    <ID>MagicNumber:Theme.kt$0xFF3A1D20</ID>
+    <ID>MagicNumber:Theme.kt$0xFF3D2A00</ID>
+    <ID>MagicNumber:Theme.kt$0xFF5B626B</ID>
+    <ID>MagicNumber:Theme.kt$0xFF690005</ID>
+    <ID>MagicNumber:Theme.kt$0xFF7A828C</ID>
+    <ID>MagicNumber:Theme.kt$0xFF7FD08E</ID>
+    <ID>MagicNumber:Theme.kt$0xFF8A929B</ID>
+    <ID>MagicNumber:Theme.kt$0xFF8F1D18</ID>
+    <ID>MagicNumber:Theme.kt$0xFF946200</ID>
+    <ID>MagicNumber:Theme.kt$0xFF9CC7FF</ID>
+    <ID>MagicNumber:Theme.kt$0xFFA7ADB5</ID>
+    <ID>MagicNumber:Theme.kt$0xFFB42318</ID>
+    <ID>MagicNumber:Theme.kt$0xFFD6E3F5</ID>
+    <ID>MagicNumber:Theme.kt$0xFFD8F0DE</ID>
+    <ID>MagicNumber:Theme.kt$0xFFE6E8EB</ID>
+    <ID>MagicNumber:Theme.kt$0xFFE6E9ED</ID>
+    <ID>MagicNumber:Theme.kt$0xFFF1F3F6</ID>
+    <ID>MagicNumber:Theme.kt$0xFFFDECEB</ID>
+    <ID>MagicNumber:Theme.kt$0xFFFFB4AB</ID>
+    <ID>MagicNumber:Theme.kt$0xFFFFC266</ID>
+    <ID>MagicNumber:Theme.kt$0xFFFFDAD6</ID>
+    <ID>NestedBlockDepth:PrinterRepository.kt$PrinterRepository$private suspend fun watchJob( p: BluetoothPrinter, jobId: Int, fileSize: Long, totalFrames: Int, )</ID>
+    <ID>ReturnCount:FrameReader.kt$FrameReader$fun nextFrame(): Frame?</ID>
+    <ID>ReturnCount:FrameReader.kt$FrameReader$private fun findStart(): Int?</ID>
+    <ID>ReturnCount:MainActivity.kt$MainActivity$private fun handleShareIntent(intent: Intent?)</ID>
+    <ID>ReturnCount:MainActivity.kt$MainActivity$private fun sharedUris(intent: Intent): List&lt;Uri&gt;</ID>
+    <ID>ReturnCount:MainScreen.kt$@Composable internal fun CollagePhotoFrameContent( collage: CollageState, index: Int, onGesture: (Float, Float, Float, Float, Float) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>ReturnCount:PrintService.kt$PrintService$override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int</ID>
+    <ID>ReturnCount:PrinterRepository.kt$PrinterRepository$@SuppressLint("MissingPermission") override fun connect()</ID>
+    <ID>ReturnCount:PrinterStatus.kt$fun parseStatus(result: Any?): PrinterStatus?</ID>
+    <ID>ReturnCount:Protocol.kt$RpcResponse$fun errorText(): String?</ID>
+    <ID>ReturnCount:Protocol.kt$RpcResponse$fun jobId(): Int?</ID>
+    <ID>ReturnCount:Protocol.kt$fun parseJobInfo(result: Any?): JobInfo?</ID>
+    <ID>ReturnCount:Protocol.kt$fun parseResponse(frame: Frame): RpcResponse?</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:BluetoothPrinter.kt$BluetoothPrinter$@Volatile private var readError: IOException? = null</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:BluetoothPrinter.kt$BluetoothPrinter$@Volatile private var reading = false</ID>
+    <ID>TooGenericExceptionCaught:BluetoothPrinter.kt$BluetoothPrinter$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LieneViewModel.kt$LieneViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PrinterRepository.kt$PrinterRepository$e: Exception</ID>
+    <ID>TooManyFunctions:BluetoothPrinter.kt$BluetoothPrinter</ID>
+    <ID>TooManyFunctions:LieneViewModel.kt$LieneViewModel : AndroidViewModel</ID>
+    <ID>TooManyFunctions:MainScreen.kt$io.github.bydavy.openliene.ui.MainScreen.kt</ID>
+    <ID>TooManyFunctions:PrinterRepository.kt$PrinterRepository : PrinterController</ID>
+    <ID>Wrapping:BluetoothPrinter.kt$BluetoothPrinter$(</ID>
+  </CurrentIssues>
+</SmellBaseline>

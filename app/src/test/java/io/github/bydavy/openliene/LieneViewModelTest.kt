@@ -11,7 +11,6 @@ import io.github.bydavy.openliene.image.LoadedPhoto
 import io.github.bydavy.openliene.image.PhotoLoader
 import io.github.bydavy.openliene.printer.PrinterController
 import io.github.bydavy.openliene.printer.PrinterUiState
-import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
@@ -26,6 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.IOException
 
 /**
  * Unit tests for [LieneViewModel] state transitions, with the repository and
