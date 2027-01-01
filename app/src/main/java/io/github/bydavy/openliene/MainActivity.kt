@@ -12,7 +12,9 @@ import io.github.bydavy.openliene.ui.LieneTheme
 import io.github.bydavy.openliene.ui.MainScreen
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: LieneViewModel by viewModels()
+    private val viewModel: LieneViewModel by viewModels {
+        LieneViewModel.factory(application)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

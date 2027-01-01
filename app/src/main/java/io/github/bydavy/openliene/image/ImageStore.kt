@@ -12,8 +12,8 @@ import java.io.IOException
 import kotlin.math.max
 
 object ImageStore {
-    private const val MAX_SOURCE_DIMENSION = 2400
-    private const val MAX_PREVIEW_DIMENSION = 1600
+    const val MAX_SOURCE_DIMENSION = 2400
+    const val MAX_PREVIEW_DIMENSION = 1600
 
     /**
      * Copy a shared content URI into the app cache. Cloud-backed gallery

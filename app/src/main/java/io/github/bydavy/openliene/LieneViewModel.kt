@@ -4,15 +4,19 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.bydavy.openliene.image.CollageLayout
 import io.github.bydavy.openliene.image.CollagePhoto
 import io.github.bydavy.openliene.image.EditorState
 import io.github.bydavy.openliene.image.Fit
 import io.github.bydavy.openliene.image.ImageStore
+import io.github.bydavy.openliene.image.ImageStorePhotoLoader
 import io.github.bydavy.openliene.image.PRINT_HEIGHT
 import io.github.bydavy.openliene.image.PRINT_WIDTH
 import io.github.bydavy.openliene.image.PhotoFrame
+import io.github.bydavy.openliene.image.PhotoLoader
 import io.github.bydavy.openliene.image.applyGesture
 import io.github.bydavy.openliene.image.applyPhotoGesture
 import io.github.bydavy.openliene.image.collageLayoutsFor
@@ -20,6 +24,7 @@ import io.github.bydavy.openliene.image.prepareJpeg
 import io.github.bydavy.openliene.image.renderCollage
 import io.github.bydavy.openliene.image.renderCollageJpeg
 import io.github.bydavy.openliene.printer.PrintService
+import io.github.bydavy.openliene.printer.PrinterController
 import io.github.bydavy.openliene.printer.PrinterUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,8 +53,11 @@ data class CollageState(
     val error: String? = null,
 )
 
-class LieneViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = (application as LieneApplication).repository
+class LieneViewModel(
+    application: Application,
+    private val repository: PrinterController,
+    private val photoLoader: PhotoLoader,
+) : AndroidViewModel(application) {
     val printer: StateFlow<PrinterUiState> = repository.state
 
     private val _editor = MutableStateFlow(EditorState())
@@ -100,20 +108,14 @@ class LieneViewModel(application: Application) : AndroidViewModel(application) {
         _editor.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             try {
-                val (file, name) = withContext(Dispatchers.IO) {
-                    ImageStore.copyToCache(getApplication(), uri)
-                }
-                val source = withContext(Dispatchers.IO) {
-                    ImageStore.loadOriented(file)
-                }
+                val loaded = photoLoader.loadOriented(uri, ImageStore.MAX_SOURCE_DIMENSION)
                 val preview = withContext(Dispatchers.IO) {
-                    ImageStore.preview(source, rotation = 0)
+                    ImageStore.preview(loaded.bitmap, rotation = 0)
                 }
-                runCatching { file.delete() }
                 _editor.value = EditorState(
-                    source = source,
+                    source = loaded.bitmap,
                     preview = preview,
-                    fileName = name,
+                    fileName = loaded.fileName,
                 )
             } catch (e: Exception) {
                 _editor.update {
@@ -142,15 +144,10 @@ class LieneViewModel(application: Application) : AndroidViewModel(application) {
 
         collageLoadJob = viewModelScope.launch {
             try {
-                val photos = withContext(Dispatchers.IO) {
-                    selected.map { uri ->
-                        val (file, _) = ImageStore.copyToCache(getApplication(), uri)
-                        try {
-                            CollagePhoto(ImageStore.loadOriented(file, maxDimension = 1600))
-                        } finally {
-                            file.delete()
-                        }
-                    }
+                val photos = selected.map { uri ->
+                    CollagePhoto(
+                        photoLoader.loadOriented(uri, ImageStore.MAX_PREVIEW_DIMENSION).bitmap,
+                    )
                 }
                 if (photos.size < 2) {
                     throw IllegalArgumentException("Select at least two readable photos")
@@ -253,14 +250,9 @@ class LieneViewModel(application: Application) : AndroidViewModel(application) {
     fun replaceCollagePhoto(index: Int, uri: Uri) {
         viewModelScope.launch {
             try {
-                val photo = withContext(Dispatchers.IO) {
-                    val (file, _) = ImageStore.copyToCache(getApplication(), uri)
-                    try {
-                        CollagePhoto(ImageStore.loadOriented(file, maxDimension = 1600))
-                    } finally {
-                        file.delete()
-                    }
-                }
+                val photo = CollagePhoto(
+                    photoLoader.loadOriented(uri, ImageStore.MAX_PREVIEW_DIMENSION).bitmap,
+                )
                 _collage.update { state ->
                     if (state == null || index !in state.photos.indices) {
                         state
@@ -504,5 +496,19 @@ class LieneViewModel(application: Application) : AndroidViewModel(application) {
                 _editor.update { it.copy(preparing = false) }
             }
         }
+    }
+
+    companion object {
+        /** Wires the production repository and image loader for the UI. */
+        fun factory(application: Application): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                    LieneViewModel(
+                        application,
+                        (application as LieneApplication).repository,
+                        ImageStorePhotoLoader(application),
+                    ) as T
+            }
     }
 }

@@ -31,14 +31,14 @@ import java.io.IOException
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-class PrinterRepository(context: Context) {
+class PrinterRepository(context: Context) : PrinterController {
     private val appContext = context.applicationContext
     private val adapter: BluetoothAdapter? =
         appContext.getSystemService(BluetoothManager::class.java)?.adapter
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _state = MutableStateFlow(PrinterUiState())
-    val state: StateFlow<PrinterUiState> = _state.asStateFlow()
+    override val state: StateFlow<PrinterUiState> = _state.asStateFlow()
 
     private val printer: BluetoothPrinter? =
         adapter?.let { BluetoothPrinter(it) { line -> appendLog(line) } }
@@ -50,7 +50,7 @@ class PrinterRepository(context: Context) {
     private val timestamp = DateTimeFormatter.ofPattern("HH:mm:ss")
 
     @SuppressLint("MissingPermission")
-    fun connect() {
+    override fun connect() {
         val current = _state.value
         if (current.connection.connected || current.connection.connecting || current.busy) return
         val p = printer ?: run {
@@ -97,7 +97,7 @@ class PrinterRepository(context: Context) {
         }
     }
 
-    fun disconnect() {
+    override fun disconnect() {
         connectJob?.cancel()
         refreshJob?.cancel()
         scope.launch {
@@ -116,7 +116,7 @@ class PrinterRepository(context: Context) {
         }
     }
 
-    fun refresh() {
+    override fun refresh() {
         val current = _state.value
         if (!current.connection.connected || current.busy || refreshJob?.isActive == true) return
         val p = printer ?: return
@@ -131,7 +131,7 @@ class PrinterRepository(context: Context) {
         }
     }
 
-    fun resumePrinter() {
+    override fun resumePrinter() {
         val p = printer ?: return
         scope.launch {
             try {
@@ -145,7 +145,7 @@ class PrinterRepository(context: Context) {
         }
     }
 
-    fun cancelJob() {
+    override fun cancelJob() {
         val jobId = _state.value.job?.jobId ?: return
         val p = printer ?: return
         scope.launch {
@@ -246,11 +246,11 @@ class PrinterRepository(context: Context) {
         success
     }
 
-    fun clearError() {
+    override fun clearError() {
         _state.update { it.copy(error = null) }
     }
 
-    fun clearJob() {
+    override fun clearJob() {
         _state.update {
             it.copy(
                 job = null,
