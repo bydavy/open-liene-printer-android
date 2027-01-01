@@ -1,5 +1,7 @@
 # Open Liene (Unofficial)
 
+[![Get it on Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png)](https://play.google.com/store/apps/details?id=io.github.bydavy.openliene)
+
 [![Android CI](https://github.com/bydavy/open-liene-printer-android/actions/workflows/android.yml/badge.svg)](https://github.com/bydavy/open-liene-printer-android/actions/workflows/android.yml)
 [![Release](https://img.shields.io/github/v/release/bydavy/open-liene-printer-android?display_name=tag)](https://github.com/bydavy/open-liene-printer-android/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -87,8 +89,10 @@ The app looks for a paired Bluetooth Classic device with “Liene”, “Pearl�
 
 ## Install
 
-A Google Play release is being prepared. Once it is live, this section will
-link to the listing. In the meantime, download the latest APK from
+**[Get it on Google Play](https://play.google.com/store/apps/details?id=io.github.bydavy.openliene)** —
+the recommended way to install; updates arrive through the store.
+
+Prefer to sideload? Download the latest APK from
 [Releases](https://github.com/bydavy/open-liene-printer-android/releases/latest),
 open it, and allow installs from your browser/file manager if prompted.
 
