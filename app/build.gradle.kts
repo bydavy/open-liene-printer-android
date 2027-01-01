@@ -114,6 +114,9 @@ android {
 }
 
 kotlin {
+    // Compile and test with JDK 17 no matter which JVM Gradle started on;
+    // the foojay resolver provisions a JDK 17 when none is installed.
+    jvmToolchain(17)
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
     }
@@ -153,6 +156,13 @@ detekt {
     buildUponDefaultConfig = true
     config.from(file("config/detekt.yml"))
     baseline = file("config/detekt-baseline.xml")
+}
+
+// One command that mirrors the CI gate (see docs/ci.md).
+tasks.register("verify") {
+    group = "verification"
+    description = "Unit tests, screenshot goldens, lint, and detekt — the full CI gate."
+    dependsOn("testDebugUnitTest", "verifyRoborazziDebug", "lintDebug", "detekt")
 }
 
 dependencies {

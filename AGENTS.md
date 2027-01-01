@@ -12,11 +12,11 @@ permission, everything stays local. MIT licensed.
 
 ## Environment
 
-- Gradle 8.11.1 **must be started on a supported JVM**: Java 27 fails at
-  startup with a bare version error. JDK 17 is the reference. The build pins
-  a 17 toolchain (`jvmToolchain(17)`, auto-provisioned by the foojay resolver
-  when no JDK 17 is installed), so compilation and tests always use 17 once
-  Gradle itself starts.
+- Gradle 8.11.1 **must run on a supported JVM**: Java 27 fails the build
+  immediately with a bare version error. JDK 17 is the reference. The build
+  pins a 17 toolchain (`jvmToolchain(17)`, auto-provisioned by the foojay
+  resolver when no JDK 17 is installed), so compilation and tests always use
+  17 once Gradle itself starts.
 - Android SDK 36 / build-tools 36.0.0 (CI installs them; `local.properties`
   points at the local SDK and is gitignored).
 - Release builds deliberately fail without the upload keystore (LIENE_* env
