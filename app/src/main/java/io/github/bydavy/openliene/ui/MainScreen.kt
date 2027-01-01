@@ -74,6 +74,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,9 +93,9 @@ import io.github.bydavy.openliene.image.CollageLayout
 import io.github.bydavy.openliene.image.EditorState
 import io.github.bydavy.openliene.image.Fit
 import io.github.bydavy.openliene.image.ImageStore
-import io.github.bydavy.openliene.image.collageLayoutsFor
 import io.github.bydavy.openliene.image.PRINT_HEIGHT
 import io.github.bydavy.openliene.image.PRINT_WIDTH
+import io.github.bydavy.openliene.image.collageLayoutsFor
 import io.github.bydavy.openliene.image.computeDrawRect
 import io.github.bydavy.openliene.printer.PrinterUiState
 import io.github.bydavy.openliene.printer.alertLabelRes
@@ -532,6 +534,7 @@ internal fun CollagePhotoFrameContent(
     val cellAspect = (cell.right - cell.left) * PRINT_WIDTH.toFloat() /
         ((cell.bottom - cell.top) * PRINT_HEIGHT.toFloat())
     if (cellAspect <= 0f) return
+    val viewportDescription = stringResource(R.string.desc_frame_viewport)
 
     val rotated = remember(photo.bitmap, photo.frame.rotation) {
         ImageStore.rotate(photo.bitmap, photo.frame.rotation)
@@ -576,6 +579,7 @@ internal fun CollagePhotoFrameContent(
                         MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
                     )
                     .testTag("collage-frame-viewport")
+                    .semantics { contentDescription = viewportDescription }
                     .pointerInput(index, photo.bitmap) {
                         detectTransformGestures { _, pan, zoom, _ ->
                             onGesture(
@@ -831,12 +835,15 @@ internal fun CollageEditorContent(
                 fontWeight = FontWeight.SemiBold,
             )
             Spacer(Modifier.weight(1f))
+            val bordersLabel = stringResource(R.string.label_borders)
             Checkbox(
                 checked = collage.borders,
                 onCheckedChange = onBorders,
-                modifier = Modifier.testTag("collage-borders"),
+                modifier = Modifier
+                    .semantics { contentDescription = bordersLabel }
+                    .testTag("collage-borders"),
             )
-            Text(stringResource(R.string.label_borders), style = MaterialTheme.typography.bodyMedium)
+            Text(bordersLabel, style = MaterialTheme.typography.bodyMedium)
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(collage.layouts, key = { it.id }) { layout ->
@@ -869,6 +876,7 @@ internal fun LayoutOption(
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val cellColor = Color(0xFFBDBDBD)
+    val layoutName = stringResource(layout.nameRes)
     Box(
         modifier = Modifier
             .width(78.dp)
@@ -879,9 +887,10 @@ internal fun LayoutOption(
                 if (selected) accent else MaterialTheme.colorScheme.outline,
             )
             .testTag("layout-${layout.id}")
+            .semantics { contentDescription = layoutName }
             .clickable(
                 role = Role.Button,
-                onClickLabel = stringResource(layout.nameRes),
+                onClickLabel = layoutName,
                 onClick = onClick,
             )
             .padding(4.dp),
@@ -917,6 +926,8 @@ internal fun CollagePrintPreviewContent(
     onDismissJob: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val decreaseCopies = stringResource(R.string.desc_decrease_copies)
+    val increaseCopies = stringResource(R.string.desc_increase_copies)
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -975,7 +986,9 @@ internal fun CollagePrintPreviewContent(
                         onClick = { onCopies(collage.copies - 1) },
                         enabled = collage.copies > 1,
                         contentPadding = PaddingValues(0.dp),
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier
+                            .semantics { contentDescription = decreaseCopies }
+                            .size(width = 48.dp, height = 48.dp),
                     ) { Text("−") }
                     Text(
                         collage.copies.toString(),
@@ -987,7 +1000,9 @@ internal fun CollagePrintPreviewContent(
                         onClick = { onCopies(collage.copies + 1) },
                         enabled = collage.copies < 9,
                         contentPadding = PaddingValues(0.dp),
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier
+                            .semantics { contentDescription = increaseCopies }
+                            .size(width = 48.dp, height = 48.dp),
                     ) { Text("+") }
                 }
                 Text(
@@ -1140,13 +1155,15 @@ private fun SummaryRow(label: String, value: String) {
 
 @Composable
 private fun PrintPreview(editor: EditorState, modifier: Modifier) {
+    val previewDescription = stringResource(R.string.title_print_preview)
     Box(
         modifier = modifier
             .background(Color.White)
             .border(
                 1.dp,
                 MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-            ),
+            )
+            .semantics { contentDescription = previewDescription },
     ) {
         val preview = editor.preview
         if (preview == null) {
@@ -1346,6 +1363,7 @@ private fun FramedPreview(
     }
 
     val image = remember(preview) { preview.asImageBitmap() }
+    val previewDescription = stringResource(R.string.desc_photo_preview)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1355,6 +1373,7 @@ private fun FramedPreview(
                 1.dp,
                 MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
             )
+            .semantics { contentDescription = previewDescription }
             .pointerInput(editor.fit, image.width, image.height) {
                 if (editor.fit == Fit.Cover) {
                     detectTransformGestures { _, pan, zoom, _ ->
@@ -1417,6 +1436,8 @@ internal fun PrintSettingsCard(
     editor: EditorState,
     onCopies: (Int) -> Unit,
 ) {
+    val decreaseCopies = stringResource(R.string.desc_decrease_copies)
+    val increaseCopies = stringResource(R.string.desc_increase_copies)
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -1440,7 +1461,8 @@ internal fun PrintSettingsCard(
                     enabled = editor.copies > 1,
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier
-                        .size(40.dp)
+                        .semantics { contentDescription = decreaseCopies }
+                        .size(width = 48.dp, height = 48.dp)
                         .testTag("copies-minus"),
                 ) { Text("−") }
                 Text(
@@ -1454,7 +1476,8 @@ internal fun PrintSettingsCard(
                     enabled = editor.copies < 9,
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier
-                        .size(40.dp)
+                        .semantics { contentDescription = increaseCopies }
+                        .size(width = 48.dp, height = 48.dp)
                         .testTag("copies-plus"),
                 ) { Text("+") }
             }

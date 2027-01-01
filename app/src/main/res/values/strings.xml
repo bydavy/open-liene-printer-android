@@ -110,6 +110,10 @@
     <!-- Hints and content descriptions -->
     <string name="desc_collage_preview">Collage preview — pinch or drag a photo to reframe it</string>
     <string name="desc_collage_print_preview">Collage print preview</string>
+    <string name="desc_photo_preview">Photo preview — pinch to zoom and drag to reframe</string>
+    <string name="desc_frame_viewport">Photo framing viewport — pinch to zoom and drag</string>
+    <string name="desc_decrease_copies">Decrease copies</string>
+    <string name="desc_increase_copies">Increase copies</string>
     <string name="collage_reframe_hint">Pinch or drag a photo to reframe it; tap one to rotate or fine-tune.</string>
     <string name="frame_photo_hint">Pinch to zoom and drag to choose the part of the photo to print.</string>
     <string name="frame_photo_scope">Rotate and Replace apply only to this photo.</string>
