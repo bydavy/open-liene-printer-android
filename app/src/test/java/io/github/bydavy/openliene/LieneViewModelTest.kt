@@ -107,7 +107,9 @@ class LieneViewModelTest {
         photoLoader.photos[URI_A] = LoadedPhoto(bitmap(20, 30), "holiday.jpg")
 
         viewModel.loadImage(URI_A)
-        assertTrue(viewModel.editor.value.loading)
+        // The load can complete before this line on fast schedulers
+        // (viewModelScope starts on Main.immediate), so only assert the
+        // final state, which is replaced atomically.
         awaitUntil { viewModel.editor.value.source != null }
 
         val editor = viewModel.editor.value
