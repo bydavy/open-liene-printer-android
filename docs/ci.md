@@ -33,6 +33,8 @@ gh run rerun-failed-jobs <run-id>          # re-run after a suspected flake
    violations fail the build.
 5. **Build debug APK** and upload it as a workflow artifact.
 
+Locally, `./gradlew :app:verify` runs the first four checks in one command.
+
 ## When a run fails
 
 - **Golden mismatch** — if the UI change was intentional, re-record locally
@@ -50,11 +52,12 @@ gh run rerun-failed-jobs <run-id>          # re-run after a suspected flake
 
 ## Local parity
 
-CI uses JDK 17 and Android SDK 36 / build-tools 36.0.0. Build locally with
-JDK 17 as well — Gradle 8.11.1 fails on newer JDKs with a cryptic version
-error. On macOS:
+CI uses JDK 17 and Android SDK 36 / build-tools 36.0.0. The build pins a
+JDK 17 toolchain, so compilation and tests use 17 automatically; Gradle
+itself still has to start on a supported JVM (Java 27 fails immediately
+with a bare version error). On macOS:
 
 ```sh
 export JAVA_HOME=$(/usr/libexec/java_home -v 17)
-./gradlew :app:testDebugUnitTest :app:lintDebug :app:detekt
+./gradlew :app:verify
 ```
