@@ -1,0 +1,77 @@
+name: Bug report
+description: Report a problem with connecting, printing, or editing
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug!
+        For printer-specific problems the
+        [printer support report](https://github.com/bydavy/open-liene-printer-android/issues/new?template=printer-support.md)
+        also works — it asks for model, PID, and firmware.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what actually happened.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Share a photo to Open Liene
+        2. Tap Print
+        3. ...
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: The version you installed (e.g. 0.4.0 — from the release page or the APK name).
+      placeholder: 0.4.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: Pixel 11 Pro, Android 17
+    validations:
+      required: true
+  - type: dropdown
+    id: printer
+    attributes:
+      label: Printer model
+      options:
+        - Liene Pearl N200 Pro (cumin, PID 3015)
+        - Liene PixCut S1 (perilla, PID 3101)
+        - Liene Amber M110/M210 (laurel, PID 3007)
+        - Liene Photo Printer (fennel, PID 3005)
+        - Portable Photo Printer (kiwi, PID 1021)
+        - Other / unknown
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics log
+      description: >
+        In the app, open the Diagnostics card → Show, then paste the last
+        ~50 lines or attach the full log. Please redact anything you consider
+        private.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this is not a duplicate
+          required: true
