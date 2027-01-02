@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.6.0] - 2027-01-02
+
+### Added
+
+- In-process simulated printer for the full print flow: models printer
+  state, alerts, and the job lifecycle (pending/printing/canceled/aborted/
+  finished) with 892-byte chunk reassembly, job-id validation, and
+  scriptable faults (method errors, upload drops and aborts, printing
+  alerts, ignored cancels, stream noise). Debug builds select it when no
+  Bluetooth adapter is present, or when launched with
+  `--ez simulate_printer true`, so the connect → upload → print flow can
+  be exercised without hardware.
+- 11 JVM tests covering connect, upload integrity, cancel, resume,
+  timeouts, retries, dropped uploads, method errors, aborts, and stream
+  resync.
+
+### Changed
+
+- Extracted the transport-independent framed JSON-RPC session into
+  `FramedChannel` over a `ByteLink`, shared by `BluetoothPrinter` and the
+  new `SimulatedPrinter`. `PrinterRepository` now takes an injected
+  transport, print pacing, and clock, so tests exercise the same request
+  loop and frame encoding that run over Bluetooth.
+
 ## [0.5.0] - 2027-01-01
 
 ### Added
