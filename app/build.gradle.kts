@@ -99,6 +99,8 @@ android {
 
     buildFeatures {
         compose = true
+        // BuildConfig.VERSION_NAME goes into the diagnostics export.
+        buildConfig = true
     }
 
     packaging {

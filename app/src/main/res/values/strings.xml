@@ -26,6 +26,7 @@
     <string name="action_randomize_photos">Randomize photos</string>
     <string name="action_show">Show</string>
     <string name="action_hide">Hide</string>
+    <string name="action_export">Export</string>
 
     <!-- Titles and card labels -->
     <string name="title_collage">Collage</string>

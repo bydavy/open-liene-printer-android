@@ -226,7 +226,7 @@ class EditorScreenshotTest {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 JobCard(printer, onCancel = { cancelled = true }, onDismiss = {})
-                DiagnosticsCard(log = listOf("Connected to Liene N200 Pro", "Battery full"))
+                DiagnosticsCard(printer = PrinterUiState(log = listOf("Connected to Liene N200 Pro", "Battery full")))
             }
         }
 
@@ -262,7 +262,7 @@ class EditorScreenshotTest {
     @Test
     fun diagnosticsTogglesTheLog() {
         setContent {
-            DiagnosticsCard(log = listOf("Connected to Liene N200 Pro", "Battery full"))
+            DiagnosticsCard(printer = PrinterUiState(log = listOf("Connected to Liene N200 Pro", "Battery full")))
         }
 
         composeRule.onNodeWithText("Show").performClick()

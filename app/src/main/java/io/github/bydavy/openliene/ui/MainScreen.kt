@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bydavy.openliene.CollageStage
 import io.github.bydavy.openliene.CollageState
@@ -97,11 +98,16 @@ import io.github.bydavy.openliene.image.PRINT_HEIGHT
 import io.github.bydavy.openliene.image.PRINT_WIDTH
 import io.github.bydavy.openliene.image.collageLayoutsFor
 import io.github.bydavy.openliene.image.computeDrawRect
+import io.github.bydavy.openliene.printer.DiagnosticsExport
 import io.github.bydavy.openliene.printer.PrinterUiState
 import io.github.bydavy.openliene.printer.alertLabelRes
 import io.github.bydavy.openliene.printer.batteryLabelRes
 import io.github.bydavy.openliene.printer.isBatteryLow
 import io.github.bydavy.openliene.printer.jobStateLabelRes
+import java.io.File
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -448,7 +454,7 @@ fun MainScreen(viewModel: LieneViewModel) {
                     onDismiss = viewModel::clearCompletedJob,
                 )
 
-                DiagnosticsCard(log = printer.log)
+                DiagnosticsCard(printer = printer)
 
                 Text(
                     stringResource(R.string.unofficial_footer),
@@ -1036,7 +1042,7 @@ internal fun CollagePrintPreviewContent(
             onDismiss = onDismissJob,
         )
 
-        DiagnosticsCard(log = printer.log)
+        DiagnosticsCard(printer = printer)
     }
 }
 
@@ -1787,7 +1793,8 @@ internal fun ErrorBanner(
 }
 
 @Composable
-internal fun DiagnosticsCard(log: List<String>) {
+internal fun DiagnosticsCard(printer: PrinterUiState) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var expanded by remember { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -1802,6 +1809,9 @@ internal fun DiagnosticsCard(log: List<String>) {
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.weight(1f))
+                TextButton(onClick = { exportDiagnostics(context, printer) }) {
+                    Text(stringResource(R.string.action_export))
+                }
                 TextButton(onClick = { expanded = !expanded }) {
                     Text(
                         stringResource(if (expanded) R.string.action_hide else R.string.action_show),
@@ -1810,7 +1820,7 @@ internal fun DiagnosticsCard(log: List<String>) {
             }
             if (expanded) {
                 Spacer(Modifier.height(4.dp))
-                if (log.isEmpty()) {
+                if (printer.log.isEmpty()) {
                     Text(
                         stringResource(R.string.diagnostics_empty),
                         style = MaterialTheme.typography.bodySmall,
@@ -1823,7 +1833,7 @@ internal fun DiagnosticsCard(log: List<String>) {
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        log.takeLast(80).forEach { line ->
+                        printer.log.takeLast(80).forEach { line ->
                             Text(
                                 line,
                                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
@@ -1907,4 +1917,25 @@ private fun openBluetoothSettings(context: Context) {
     val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(intent) }
+}
+
+/** Writes the machine-readable diagnostics export and offers it via share. */
+private fun exportDiagnostics(context: Context, state: PrinterUiState) {
+    val json = DiagnosticsExport.buildJson(state)
+    val dir = File(context.cacheDir, "diagnostics").apply { mkdirs() }
+    val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
+        .withZone(ZoneOffset.UTC)
+        .format(Instant.now())
+    val file = File(dir, "open-liene-diagnostics-$stamp.json")
+    runCatching { file.writeText(json) }
+    val uri = runCatching {
+        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    }.getOrNull() ?: return
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "application/json"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, "Open Liene diagnostics")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    runCatching { context.startActivity(Intent.createChooser(intent, null)) }
 }
