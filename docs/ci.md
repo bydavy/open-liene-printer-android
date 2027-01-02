@@ -52,7 +52,7 @@ Locally, `./gradlew :app:verify` runs the first four checks in one command.
 
 ## Local parity
 
-CI uses JDK 17 and Android SDK 36 / build-tools 36.0.0. The build pins a
+CI uses JDK 17 and Android SDK 37.1 / build-tools 37.0.0. The build pins a
 JDK 17 toolchain, so compilation and tests use 17 automatically; Gradle
 itself still has to start on a supported JVM (Java 27 fails immediately
 with a bare version error). On macOS:

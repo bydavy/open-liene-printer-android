@@ -17,7 +17,7 @@ permission, everything stays local. MIT licensed.
   pins a 17 toolchain (`jvmToolchain(17)`, auto-provisioned by the foojay
   resolver when no JDK 17 is installed), so compilation and tests always use
   17 once Gradle itself starts.
-- Android SDK 36 / build-tools 36.0.0 (CI installs them; `local.properties`
+- Android SDK 37.1 / build-tools 37.0.0 (CI installs them; `local.properties`
   points at the local SDK and is gitignored).
 - Release builds deliberately fail without the upload keystore (LIENE_* env
   vars); debug builds are unaffected.
