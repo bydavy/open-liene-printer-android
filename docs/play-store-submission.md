@@ -228,7 +228,7 @@ source "$HOME/.android-keystores/open-liene-upload.env"
 ./gradlew :app:testDebugUnitTest :app:verifyRoborazziDebug :app:lintDebug
 ./gradlew :app:bundleRelease -PappVersionName=0.4.0
 
-BT="$HOME/Library/Android/sdk/build-tools/36.0.0"
+BT="$HOME/Library/Android/sdk/build-tools/37.0.0"
 APK=app/build/outputs/apk/release/app-release.apk
 AAB=app/build/outputs/bundle/release/app-release.aab
 

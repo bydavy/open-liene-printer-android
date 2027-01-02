@@ -111,7 +111,7 @@ build for local testing.
 
 ## Build
 
-Requirements: JDK 17, Android SDK 36, and a rustup-free Android toolchain (no
+Requirements: JDK 17, Android SDK 37.1, and a rustup-free Android toolchain (no
 Rust is needed for this app).
 
 ```sh
