@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0] - 2027-01-01
+
+### Added
+
+- Machine-readable diagnostics export: the Diagnostics card can now export
+  the printer state and timestamped log as a JSON file
+  (`open-liene-diagnostics` format) to attach to issue reports.
+- "Get it on Google Play" badge and listing link in the README.
+- Repository tooling: AGENTS.md agent guide, `./gradlew :app:verify`,
+  JDK 17 Gradle toolchain with auto-provisioning, Gradle build and
+  configuration caches, CI failure-report artifacts, Dependabot, a
+  pull-request checklist, and a structured bug-report issue template.
+- Agent skills (CI monitoring, releases, printer protocol) with
+  permission guardrails for pushes, releases, and credentials.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added
