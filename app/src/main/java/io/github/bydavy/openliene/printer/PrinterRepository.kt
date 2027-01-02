@@ -1,11 +1,9 @@
 package io.github.bydavy.openliene.printer
 
-import android.annotation.SuppressLint
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothManager
-import android.content.Context
-import io.github.bydavy.openliene.protocol.Methods
+import io.github.bydavy.openliene.protocol.Frame
 import io.github.bydavy.openliene.protocol.INFO_PROPS
+import io.github.bydavy.openliene.protocol.JobInfo
+import io.github.bydavy.openliene.protocol.Methods
 import io.github.bydavy.openliene.protocol.STATUS_PROPS
 import io.github.bydavy.openliene.protocol.cancelJobParams
 import io.github.bydavy.openliene.protocol.dataFrames
@@ -31,34 +29,35 @@ import java.io.IOException
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-class PrinterRepository(context: Context) : PrinterController {
-    private val appContext = context.applicationContext
-    private val adapter: BluetoothAdapter? =
-        appContext.getSystemService(BluetoothManager::class.java)?.adapter
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+/**
+ * Connect/refresh/print state machine.
+ *
+ * The transport is injected through [transportFactory] (which receives the
+ * diagnostics log sink); production wires [BluetoothPrinter] or, in debug
+ * builds, the in-process simulator. Timing comes from [PrintPacing] and
+ * [clock] so tests can run timeout and cancellation paths quickly.
+ */
+class PrinterRepository(
+    transportFactory: ((String) -> Unit) -> PrinterTransport?,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val pacing: PrintPacing = PrintPacing(),
+    private val clock: () -> Long = System::currentTimeMillis,
+) : PrinterController {
     private val _state = MutableStateFlow(PrinterUiState())
     override val state: StateFlow<PrinterUiState> = _state.asStateFlow()
 
-    private val printer: BluetoothPrinter? =
-        adapter?.let { BluetoothPrinter(it) { line -> appendLog(line) } }
+    private val timestamp = DateTimeFormatter.ofPattern("HH:mm:ss")
+    private val printer: PrinterTransport? = transportFactory { line -> appendLog(line) }
 
     private val printMutex = Mutex()
     private var connectJob: Job? = null
     private var refreshJob: Job? = null
 
-    private val timestamp = DateTimeFormatter.ofPattern("HH:mm:ss")
-
-    @SuppressLint("MissingPermission")
     override fun connect() {
         val current = _state.value
         if (current.connection.connected || current.connection.connecting || current.busy) return
         val p = printer ?: run {
             setError("This device does not expose a Bluetooth adapter.")
-            return
-        }
-        if (runCatching { adapter?.isEnabled == true }.getOrDefault(false).not()) {
-            setError("Bluetooth is off or access was denied. Turn it on, then connect again.")
             return
         }
 
@@ -67,22 +66,9 @@ class PrinterRepository(context: Context) : PrinterController {
                 it.copy(connection = it.connection.copy(connecting = true), error = null)
             }
             try {
-                val device = p.preferredPrinter()
-                    ?: throw IOException(
-                        "No paired Liene printer found. Pair it in Android's Bluetooth " +
-                            "settings first, then tap Connect.",
-                    )
-                p.connect(device)
-                _state.update {
-                    it.copy(
-                        connection = ConnectionState(
-                            connected = true,
-                            name = device.name ?: "Printer",
-                            address = device.address,
-                        ),
-                    )
-                }
-                appendLog("Connected to ${device.name ?: device.address}")
+                p.connect()
+                markConnected(p)
+                appendLog("Connected to ${p.name ?: p.address}")
                 runCatching { refreshStatusInternal(p) }
                     .onFailure { appendLog("Status unavailable: ${humanError(it)}") }
                 runCatching { refreshInfoInternal(p) }
@@ -135,9 +121,9 @@ class PrinterRepository(context: Context) : PrinterController {
         val p = printer ?: return
         scope.launch {
             try {
-                p.request(Methods.RESUME_PRINTER, JSONArray(), 20_000)
+                p.request(Methods.RESUME_PRINTER, JSONArray(), pacing.requestTimeoutMs)
                 appendLog("Printer resumed")
-                delay(1_000)
+                delay(pacing.resumeDelayMs)
                 refreshStatusInternal(p)
             } catch (e: Exception) {
                 setError(humanError(e))
@@ -150,7 +136,7 @@ class PrinterRepository(context: Context) : PrinterController {
         val p = printer ?: return
         scope.launch {
             try {
-                p.request(Methods.CANCEL_JOB, cancelJobParams(jobId), 20_000)
+                p.request(Methods.CANCEL_JOB, cancelJobParams(jobId), pacing.requestTimeoutMs)
                 appendLog("Cancellation requested for job #$jobId")
             } catch (e: Exception) {
                 setError(humanError(e))
@@ -159,7 +145,6 @@ class PrinterRepository(context: Context) : PrinterController {
     }
 
     /** Runs in the foreground service; keeps the printer alive for the job. */
-    @SuppressLint("MissingPermission")
     suspend fun print(file: File, copies: Int): Boolean = printMutex.withLock {
         val p = printer ?: run {
             setError("This device does not expose a Bluetooth adapter.")
@@ -179,55 +164,22 @@ class PrinterRepository(context: Context) : PrinterController {
         var success = false
         try {
             if (!p.isConnected) {
-                val device = p.preferredPrinter()
-                    ?: throw IOException(
-                        "No paired Liene printer found. Pair it in Android's Bluetooth " +
-                            "settings first.",
-                    )
-                p.connect(device)
-                _state.update {
-                    it.copy(
-                        connection = ConnectionState(
-                            connected = true,
-                            name = device.name ?: "Printer",
-                            address = device.address,
-                        ),
-                    )
-                }
+                p.connect()
+                markConnected(p)
             }
 
-            val data = file.readBytes()
-            if (data.isEmpty()) throw IOException("Prepared print file is empty")
-            val response = p.request(
-                Methods.PRINT_JOB,
-                printJobParams(copies, file.name, data.size.toLong()),
-                20_000,
-            )
-            val jobId = response.jobId()
-                ?: throw IOException("The printer did not return a job id")
-            val frames = dataFrames(jobId, data)
-            _state.update {
-                it.copy(
-                    job = JobProgress(
-                        jobId = jobId,
-                        totalFrames = frames.size,
-                        fileSize = data.size.toLong(),
-                    ),
-                    uploadSent = 0,
-                    uploadTotal = frames.size,
-                )
-            }
-            appendLog("Job #$jobId created (${frames.size} frames, ${data.size} bytes)")
-
-            p.upload(frames, frameDelayMs = 20) { sent, total ->
+            val job = startJob(p, file, copies)
+            p.upload(job.frames, pacing.frameDelayMs) { sent, total ->
                 _state.update { it.copy(uploadSent = sent, uploadTotal = total) }
             }
-            _state.update { it.copy(uploadSent = frames.size, uploadTotal = frames.size) }
+            _state.update {
+                it.copy(uploadSent = job.frames.size, uploadTotal = job.frames.size)
+            }
 
             // Give the printer a moment to start consuming the job before
             // polling; it is often busy during this window.
-            delay(2_000)
-            watchJob(p, jobId, data.size.toLong(), frames.size)
+            delay(pacing.prePollDelayMs)
+            watchJob(p, job.id, job.fileSize, job.frames.size)
             success = true
         } catch (e: Exception) {
             runCatching { p.close() }
@@ -260,16 +212,24 @@ class PrinterRepository(context: Context) : PrinterController {
         }
     }
 
-    private suspend fun refreshStatusInternal(p: BluetoothPrinter) {
-        val response = p.request(Methods.GET_PROP, getPropParams(STATUS_PROPS), 10_000)
+    private suspend fun refreshStatusInternal(p: PrinterTransport) {
+        val response = p.request(
+            Methods.GET_PROP,
+            getPropParams(STATUS_PROPS),
+            pacing.statusTimeoutMs,
+        )
         val status = parseStatus(response.result)
         if (status == null) throw IOException("Unexpected printer status response")
         _state.update { it.copy(status = status) }
     }
 
-    private suspend fun refreshInfoInternal(p: BluetoothPrinter) {
+    private suspend fun refreshInfoInternal(p: PrinterTransport) {
         val address = _state.value.connection.address.orEmpty()
-        val response = p.request(Methods.GET_PROP, getPropParams(INFO_PROPS), 10_000)
+        val response = p.request(
+            Methods.GET_PROP,
+            getPropParams(INFO_PROPS),
+            pacing.statusTimeoutMs,
+        )
         val info = parseInfo(response.result, address)
         if (info != null) {
             _state.update { it.copy(info = info) }
@@ -277,40 +237,28 @@ class PrinterRepository(context: Context) : PrinterController {
     }
 
     private suspend fun watchJob(
-        p: BluetoothPrinter,
+        p: PrinterTransport,
         jobId: Int,
         fileSize: Long,
         totalFrames: Int,
     ) {
-        val deadline = System.currentTimeMillis() + 240_000
+        val deadline = clock() + pacing.jobDeadlineMs
         var lastError: Exception? = null
 
-        while (System.currentTimeMillis() < deadline) {
+        while (clock() < deadline) {
             try {
-                val response = p.request(Methods.GET_JOB_INFO, jobInfoParams(jobId), 20_000)
+                val response = p.request(
+                    Methods.GET_JOB_INFO,
+                    jobInfoParams(jobId),
+                    pacing.requestTimeoutMs,
+                )
                 val info = parseJobInfo(response.result)
-                if (info != null) {
-                    _state.update {
-                        it.copy(
-                            job = JobProgress(
-                                jobId = jobId,
-                                totalFrames = totalFrames,
-                                state = info.state,
-                                reason = info.reason,
-                                transferSize = info.transferSize,
-                                fileSize = info.fileSize.takeIf { size -> size > 0 } ?: fileSize,
-                                page = info.page,
-                                printTimeMs = info.printTimeMs,
-                            ),
-                        )
-                    }
-                    if (info.isFinished) return
-                }
+                if (info != null && applyJobInfo(jobId, fileSize, totalFrames, info)) return
             } catch (e: Exception) {
                 lastError = e
                 appendLog("Job poll failed (will retry): ${humanError(e)}")
             }
-            delay(2_000)
+            delay(pacing.pollIntervalMs)
         }
 
         throw IOException(
@@ -318,6 +266,75 @@ class PrinterRepository(context: Context) : PrinterController {
                 (lastError?.message?.let { ": $it" } ?: ""),
             lastError,
         )
+    }
+
+    private suspend fun startJob(p: PrinterTransport, file: File, copies: Int): CreatedJob {
+        val data = file.readBytes()
+        if (data.isEmpty()) throw IOException("Prepared print file is empty")
+        val response = p.request(
+            Methods.PRINT_JOB,
+            printJobParams(copies, file.name, data.size.toLong()),
+            pacing.requestTimeoutMs,
+        )
+        val jobId = response.jobId()
+            ?: throw IOException("The printer did not return a job id")
+        val frames = dataFrames(jobId, data)
+        _state.update {
+            it.copy(
+                job = JobProgress(
+                    jobId = jobId,
+                    totalFrames = frames.size,
+                    fileSize = data.size.toLong(),
+                ),
+                uploadSent = 0,
+                uploadTotal = frames.size,
+            )
+        }
+        appendLog("Job #$jobId created (${frames.size} frames, ${data.size} bytes)")
+        return CreatedJob(jobId, frames, data.size.toLong())
+    }
+
+    private class CreatedJob(
+        val id: Int,
+        val frames: List<Frame>,
+        val fileSize: Long,
+    )
+
+    private suspend fun markConnected(p: PrinterTransport) {
+        val name = p.name
+        val address = p.address
+        _state.update {
+            it.copy(
+                connection = ConnectionState(
+                    connected = true,
+                    name = name ?: "Printer",
+                    address = address,
+                ),
+            )
+        }
+    }
+
+    private fun applyJobInfo(
+        jobId: Int,
+        fileSize: Long,
+        totalFrames: Int,
+        info: JobInfo,
+    ): Boolean {
+        _state.update {
+            it.copy(
+                job = JobProgress(
+                    jobId = jobId,
+                    totalFrames = totalFrames,
+                    state = info.state,
+                    reason = info.reason,
+                    transferSize = info.transferSize,
+                    fileSize = info.fileSize.takeIf { size -> size > 0 } ?: fileSize,
+                    page = info.page,
+                    printTimeMs = info.printTimeMs,
+                ),
+            )
+        }
+        return info.isFinished
     }
 
     private fun setError(message: String) {

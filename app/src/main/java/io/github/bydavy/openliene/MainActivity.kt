@@ -19,6 +19,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (BuildConfig.DEBUG &&
+            intent?.getBooleanExtra(EXTRA_SIMULATE_PRINTER, false) == true
+        ) {
+            (application as LieneApplication).simulatePrinter = true
+        }
         // A configuration change recreates the activity. Do not reprocess the
         // original SEND intent then, or the editor would reload the photo and
         // discard rotation/crop/zoom. After process death the ViewModel is
@@ -78,5 +83,10 @@ class MainActivity : ComponentActivity() {
             Uri::class.java,
         ) ?: intent.data
         return listOfNotNull(single)
+    }
+
+    companion object {
+        /** Debug launch extra: `am start ... --ez simulate_printer true`. */
+        private const val EXTRA_SIMULATE_PRINTER = "simulate_printer"
     }
 }

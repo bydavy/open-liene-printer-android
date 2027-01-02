@@ -5,15 +5,10 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import io.github.bydavy.openliene.protocol.Frame
-import io.github.bydavy.openliene.protocol.FrameReader
 import io.github.bydavy.openliene.protocol.RpcResponse
 import io.github.bydavy.openliene.protocol.SPP_UUID
-import io.github.bydavy.openliene.protocol.parseResponse
-import io.github.bydavy.openliene.protocol.requestJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.InputStream
@@ -21,8 +16,9 @@ import java.io.OutputStream
 import java.util.Timer
 import java.util.TimerTask
 import java.util.UUID
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
+
+private const val RETRY_DELAY_MS = 500L
+private const val DEFAULT_CONNECT_TIMEOUT_MS = 15_000
 
 /**
  * Bluetooth Classic SPP transport for the printer.
@@ -30,43 +26,52 @@ import java.util.concurrent.TimeUnit
  * The printer's data channel is RFCOMM channel 1. Android's public API goes
  * through SDP first; some printer firmwares do not answer that query, so we
  * also try the direct channel as a fallback (the same approach as the desktop
- * client).
+ * client). Framing, request correlation, and upload pacing live in
+ * [FramedChannel] so the simulator can run the same session code.
  */
 class BluetoothPrinter(
     private val adapter: BluetoothAdapter,
     private val log: (String) -> Unit,
-) {
+) : PrinterTransport {
     private var socket: BluetoothSocket? = null
-    private var input: InputStream? = null
-    private var output: OutputStream? = null
-    private var reader = FrameReader()
-    private var nextId = 1
-    private val ioMutex = Mutex()
+    private var channel: FramedChannel? = null
+    private var device: BluetoothDevice? = null
 
-    // BluetoothSocket reads are blocking, so a dedicated reader thread feeds
-    // complete frames into a queue. Requests poll the queue with a deadline.
-    private val incoming = LinkedBlockingQueue<Frame>()
-    private val readerLock = Any()
-    @Volatile private var reading = false
-    @Volatile private var readError: IOException? = null
-    private var readThread: Thread? = null
+    override val name: String?
+        @SuppressLint("MissingPermission")
+        get() = device?.name
 
-    val isConnected: Boolean
-        get() = socket?.isConnected == true && readError == null
+    override val address: String?
+        @SuppressLint("MissingPermission")
+        get() = device?.address
 
-    @SuppressLint("MissingPermission")
-    fun pairedPrinters(): List<BluetoothDevice> =
-        runCatching { adapter.bondedDevices?.toList().orEmpty() }.getOrDefault(emptyList())
+    override val isConnected: Boolean
+        get() = socket?.isConnected == true && channel?.isOpen == true
 
     @SuppressLint("MissingPermission")
     fun preferredPrinter(): BluetoothDevice? {
-        val devices = pairedPrinters()
+        val devices = runCatching { adapter.bondedDevices?.toList().orEmpty() }
+            .getOrDefault(emptyList())
         return devices.firstOrNull { matches(it.name) }
             ?: devices.firstOrNull { matches(it.address) }
     }
 
     @SuppressLint("MissingPermission")
-    suspend fun connect(device: BluetoothDevice, timeoutMs: Int = 15_000) {
+    override suspend fun connect() {
+        if (runCatching { adapter.isEnabled == true }.getOrDefault(false).not()) {
+            throw IOException(
+                "Bluetooth is off or access was denied. Turn it on, then connect again.",
+            )
+        }
+        val target = preferredPrinter()
+            ?: throw IOException(
+                "No paired Liene printer found. Pair it in Android's Bluetooth settings first.",
+            )
+        connect(target)
+    }
+
+    @SuppressLint("MissingPermission")
+    suspend fun connect(device: BluetoothDevice, timeoutMs: Int = DEFAULT_CONNECT_TIMEOUT_MS) {
         withContext(Dispatchers.IO) {
             closeNow()
             runCatching { adapter.cancelDiscovery() }
@@ -76,33 +81,30 @@ class BluetoothPrinter(
 
             suspend fun attempt(label: String, factory: () -> BluetoothSocket): Boolean {
                 var candidate: BluetoothSocket? = null
+                var opened: FramedChannel? = null
                 return try {
-                    candidate = factory()
-                    connectWithWatchdog(candidate, timeoutMs)
-                    socket = candidate
-                    input = candidate.inputStream
-                    output = candidate.outputStream
-                    reader = FrameReader()
-                    incoming.clear()
-                    readError = null
-                    reading = true
-                    readThread = Thread(
-                        { readLoop(candidate.inputStream) },
-                        "liene-bluetooth-reader",
-                    ).apply {
-                        isDaemon = true
-                        start()
-                    }
+                    val sock = factory()
+                    candidate = sock
+                    connectWithWatchdog(sock, timeoutMs)
+                    opened = FramedChannel(SocketLink(sock), log)
+                    socket = sock
+                    channel = opened
+                    this@BluetoothPrinter.device = device
                     log("Connected ($label)")
                     true
                 } catch (e: SecurityException) {
+                    opened?.closeNow()
                     runCatching { candidate?.close() }
                     throw IOException("Bluetooth permission was denied", e)
                 } catch (e: Exception) {
                     lastError = e
                     log("$label failed: ${e.message ?: e.javaClass.simpleName}")
+                    opened?.closeNow()
+                    channel = null
+                    socket = null
+                    this@BluetoothPrinter.device = null
                     runCatching { candidate?.close() }
-                    delay(500)
+                    delay(RETRY_DELAY_MS)
                     false
                 }
             }
@@ -132,6 +134,28 @@ class BluetoothPrinter(
         }
     }
 
+    override suspend fun request(method: String, params: Any?, timeoutMs: Int): RpcResponse =
+        (channel ?: throw IOException("Printer is not connected"))
+            .request(method, params, timeoutMs)
+
+    override suspend fun upload(
+        frames: List<Frame>,
+        frameDelayMs: Long,
+        onProgress: (sent: Int, total: Int) -> Unit,
+    ) {
+        (channel ?: throw IOException("Printer is not connected"))
+            .upload(frames, frameDelayMs, onProgress)
+    }
+
+    override suspend fun close() = withContext(Dispatchers.IO) { closeNow() }
+
+    private fun closeNow() {
+        channel?.closeNow()
+        channel = null
+        socket = null
+        device = null
+    }
+
     /**
      * A blocking Bluetooth connect cannot be cancelled by coroutine timeout,
      * so close the socket from a timer if it does not complete in time.
@@ -159,112 +183,22 @@ class BluetoothPrinter(
         return method.invoke(device, 1) as BluetoothSocket
     }
 
-    suspend fun request(
-        method: String,
-        params: Any?,
-        timeoutMs: Int = 20_000,
-    ): RpcResponse = withContext(Dispatchers.IO) {
-        ioMutex.withLock {
-            val out = output ?: throw IOException("Printer is not connected")
-            val id = nextId++
-            log("→ $method (id $id)")
-            writeFrame(out, Frame.json(requestJson(id, method, params)))
-
-            val deadline = System.currentTimeMillis() + timeoutMs
-            while (true) {
-                readError?.let {
-                    throw IOException("Bluetooth read failed: ${it.message}", it)
-                }
-                val remaining = deadline - System.currentTimeMillis()
-                if (remaining <= 0) {
-                    throw IOException("Timed out waiting for '$method'")
-                }
-                val frame = incoming.poll(
-                    minOf(remaining, 250L),
-                    TimeUnit.MILLISECONDS,
-                ) ?: continue
-                val response = parseResponse(frame)
-                if (response != null && response.id == id) {
-                    if (response.error != null) {
-                        throw IOException(response.errorText() ?: "Printer returned an error")
-                    }
-                    log("← $method ok (id $id)")
-                    return@withLock response
-                }
-            }
-            @Suppress("UNREACHABLE_CODE")
-            throw IOException("Unreachable")
-        }
-    }
-
-    suspend fun upload(
-        frames: List<Frame>,
-        frameDelayMs: Long = 20,
-        onProgress: (sent: Int, total: Int) -> Unit,
-    ) = withContext(Dispatchers.IO) {
-        ioMutex.withLock {
-            val out = output ?: throw IOException("Printer is not connected")
-            frames.forEachIndexed { index, frame ->
-                writeFrame(out, frame)
-                onProgress(index + 1, frames.size)
-                if (frameDelayMs > 0) delay(frameDelayMs)
-            }
-            runCatching { out.flush() }
-            log("Uploaded ${frames.size} frames")
-        }
-    }
-
-    private fun readLoop(stream: InputStream) {
-        val buffer = ByteArray(4096)
-        try {
-            while (reading) {
-                val read = stream.read(buffer)
-                if (read < 0) break
-                synchronized(readerLock) {
-                    reader.push(buffer.copyOf(read))
-                    while (true) {
-                        val frame = reader.nextFrame() ?: break
-                        incoming.offer(frame)
-                    }
-                }
-            }
-            if (reading) readError = IOException("Printer closed the connection")
-        } catch (e: Exception) {
-            if (reading) {
-                readError = if (e is IOException) e else IOException("Bluetooth read failed", e)
-            }
-        } finally {
-            reading = false
-        }
-    }
-
-    suspend fun close() = withContext(Dispatchers.IO) { closeNow() }
-
-    private fun closeNow() {
-        reading = false
-        readThread?.interrupt()
-        readThread = null
-        runCatching { input?.close() }
-        runCatching { output?.close() }
-        runCatching { socket?.close() }
-        input = null
-        output = null
-        socket = null
-        reader = FrameReader()
-        incoming.clear()
-        readError = null
-    }
-
-    private fun writeFrame(out: OutputStream, frame: Frame) {
-        val bytes = frame.encode()
-        out.write(bytes)
-        out.flush()
-    }
-
     private fun matches(name: String?): Boolean {
         val lower = name?.lowercase() ?: return false
         return lower.contains("liene") ||
             lower.contains("pearl") ||
             lower.contains("hannto")
+    }
+
+    /** Adapts an RFCOMM [BluetoothSocket] to the byte-stream abstraction. */
+    private class SocketLink(private val socket: BluetoothSocket) : ByteLink {
+        override val input: InputStream = socket.inputStream
+        override val output: OutputStream = socket.outputStream
+
+        override fun close() {
+            runCatching { input.close() }
+            runCatching { output.close() }
+            runCatching { socket.close() }
+        }
     }
 }

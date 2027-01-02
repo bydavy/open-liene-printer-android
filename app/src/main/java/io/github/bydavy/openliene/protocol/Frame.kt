@@ -10,6 +10,7 @@ const val MAX_BODY_LEN = 0x03FF
 const val CONNECT_MESSAGE = 1
 const val CONNECT_DATA = 2
 const val INTERACTIVE_REQUEST = 6
+const val INTERACTIVE_RESPONSE = 7
 const val ENCODING_JSON = 3
 const val ENCODING_BINARY = 2
 
@@ -91,6 +92,14 @@ data class Frame(
 
     companion object {
         fun json(body: ByteArray): Frame = Frame(body)
+
+        /** Printer-to-client JSON response (interactive type 7, package 1/1). */
+        fun response(body: ByteArray): Frame = Frame(
+            body = body,
+            interactive = INTERACTIVE_RESPONSE,
+            pkgTotal = 1,
+            pkgNum = 1,
+        )
 
         fun data(body: ByteArray, msgSn: Long, pkgTotal: Int, pkgNum: Int): Frame =
             Frame(
