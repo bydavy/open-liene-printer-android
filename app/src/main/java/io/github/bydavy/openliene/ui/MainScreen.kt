@@ -70,6 +70,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -120,6 +121,7 @@ fun MainScreen(viewModel: LieneViewModel) {
     val collageLoading by viewModel.collageLoading.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
 
     val pickPhoto = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
@@ -133,7 +135,7 @@ fun MainScreen(viewModel: LieneViewModel) {
         when {
             uris.size >= 2 -> viewModel.loadCollage(uris)
             uris.size == 1 -> viewModel.loadImage(uris.first())
-            else -> viewModel.reportError(context.getString(R.string.error_select_2_4))
+            else -> viewModel.reportError(resources.getString(R.string.error_select_2_4))
         }
     }
 
@@ -154,7 +156,7 @@ fun MainScreen(viewModel: LieneViewModel) {
         if (granted) {
             viewModel.connect()
         } else {
-            viewModel.reportError(context.getString(R.string.error_bluetooth_permission))
+            viewModel.reportError(resources.getString(R.string.error_bluetooth_permission))
         }
     }
 
