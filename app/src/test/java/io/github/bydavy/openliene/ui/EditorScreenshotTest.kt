@@ -1,11 +1,5 @@
 package io.github.bydavy.openliene.ui
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Shader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -319,36 +313,14 @@ class EditorScreenshotTest {
         fit: Fit = Fit.Contain,
         copies: Int = 1,
     ): EditorState {
-        val bitmap = photo()
+        val bitmap = testPhoto("latte.jpg")
         return EditorState(
             source = bitmap,
             preview = bitmap,
-            fileName = "beach.jpg",
+            fileName = "latte.jpg",
             fit = fit,
             copies = copies,
         )
-    }
-
-    private fun photo(): Bitmap {
-        val bitmap = Bitmap.createBitmap(600, 900, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.shader = LinearGradient(
-            0f,
-            0f,
-            600f,
-            900f,
-            intArrayOf(Color.rgb(232, 62, 52), Color.rgb(38, 166, 92)),
-            null,
-            Shader.TileMode.CLAMP,
-        )
-        canvas.drawRect(0f, 0f, 600f, 900f, paint)
-        paint.shader = null
-        paint.color = Color.WHITE
-        canvas.drawCircle(300f, 380f, 120f, paint)
-        paint.color = Color.argb(190, 22, 30, 60)
-        canvas.drawRect(0f, 690f, 600f, 750f, paint)
-        return bitmap
     }
 
     private fun connectedPrinter(
