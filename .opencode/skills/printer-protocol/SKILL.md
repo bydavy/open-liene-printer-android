@@ -24,6 +24,21 @@ https://github.com/bydavy/open-liene-printer-desktop/blob/main/docs/PROTOCOL.md
 
 - `FrameTest` and `ProtocolTest` (JVM): frame round-trips, checksums, stream
   resync, JSON-RPC shapes, chunking
+- `SimulatedPrinterTest` (JVM): drives `PrinterRepository` against
+  `SimulatedPrinter`, an in-process fake that speaks real frames over a
+  loopback link through the same `FramedChannel` request loop used over
+  Bluetooth. Covers connect/status/info, upload reassembly, cancel, resume,
+  poll retries, timeouts, dropped connections, aborted jobs, printer errors,
+  alert pauses, and noise resync. Script failures with
+  `SimulatedPrinterConfig.faults` (`FailMethod`, `IgnoreMethod`,
+  `DropDuringUpload`, `AbortDuringUpload`, `AlertWhilePrinting`,
+  `IgnoreCancel`, `InjectNoise`).
+- `PrintPacing` and `clock` are injected into `PrinterRepository`; tests
+  shrink the real timings instead of changing production defaults.
+- Debug builds select the simulator when no Bluetooth adapter exists, or
+  force it with
+  `adb shell am start -S -n io.github.bydavy.openliene/.MainActivity --ez simulate_printer true`
+  (device name "Liene Pearl N200 Pro (Simulated)").
 - Run with `./gradlew :app:testDebugUnitTest` (or `:app:verify` for the
   full gate)
 - Cover protocol changes there before touching BluetoothPrinter — the

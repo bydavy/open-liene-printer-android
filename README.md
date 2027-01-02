@@ -162,9 +162,19 @@ unaffected.
 ```
 
 Unit tests cover frame encoding/decoding, checksums, stream resynchronisation,
-JSON-RPC shapes, chunking, job parsing, and the Fit/Fill/zoom math. The collage
-and single-photo editor UI is covered by Roborazzi + Robolectric screenshot and
-interaction tests that run on the JVM without an emulator:
+JSON-RPC shapes, chunking, job parsing, and the Fit/Fill/zoom math. The print
+state machine is tested against an in-process **simulated printer** that
+speaks the real framed JSON-RPC protocol over a loopback link (upload,
+polling, cancel, resume, errors, aborts, timeouts). Debug builds also use the
+simulator when no Bluetooth adapter is available, or when launched with:
+
+```sh
+adb shell am start -S -n io.github.bydavy.openliene/.MainActivity --ez simulate_printer true
+```
+
+The simulated device shows up as "Liene Pearl N200 Pro (Simulated)". The
+collage and single-photo editor UI is covered by Roborazzi + Robolectric
+screenshot and interaction tests that run on the JVM without an emulator:
 
 ```sh
 ./gradlew :app:verifyRoborazziDebug   # compare against committed goldens

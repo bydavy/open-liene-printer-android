@@ -47,8 +47,10 @@ app/src/main/java/io/github/bydavy/openliene/
 ├── LieneApplication.kt    # owns the PrinterRepository
 ├── LieneViewModel.kt      # editor/collage state machine; factory() for production DI
 ├── ui/                    # Compose screens (MainScreen.kt is large; a split is planned)
-├── printer/               # BluetoothPrinter (RFCOMM transport), PrinterRepository (state
-│                          #   machine), PrintService (foreground job), PrinterController (interface)
+├── printer/               # BluetoothPrinter (RFCOMM transport), FramedChannel (shared
+│                          #   request/upload loop), PrinterRepository (state machine),
+│                          #   PrintService (foreground job), PrinterController (interface),
+│                          #   sim/SimulatedPrinter (in-process protocol fake, debug + tests)
 ├── protocol/              # Frame encoding/checksums, FrameReader stream resync, JSON-RPC Protocol
 └── image/                 # ImageStore (EXIF/downsampling), ImageTransform (fit/zoom math),
                            #   Collage (layouts/rendering), PhotoLoader (interface), ImagePrep
